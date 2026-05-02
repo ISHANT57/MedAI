@@ -170,7 +170,7 @@ export default function PrescriptionPage() {
                 {result.warnings.length} Issue{result.warnings.length !== 1 ? "s" : ""} Found
               </h2>
               {result.warnings.map(
-                (w: { type: string; severity: string; message: string; medicines: string[] }, i: number) => {
+                (w: { type: string; severity: string; message: string; description?: string; medicines?: string[] }, i: number) => {
                   const cfg = SEVERITY_STYLES[w.severity as keyof typeof SEVERITY_STYLES] ?? SEVERITY_STYLES.low;
                   return (
                     <Card key={i} className={`border ${cfg.card}`}>
@@ -186,16 +186,7 @@ export default function PrescriptionPage() {
                             {w.severity} severity
                           </span>
                         </div>
-                        <p className={`text-sm mt-2 leading-snug ${cfg.text}`}>{w.message}</p>
-                        {w.medicines && w.medicines.length > 0 && (
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            {w.medicines.map((m: string, mi: number) => (
-                              <span key={mi} className="text-xs font-mono bg-background/60 border rounded px-2 py-0.5">
-                                {m}
-                              </span>
-                            ))}
-                          </div>
-                        )}
+                        <p className={`text-sm mt-2 leading-snug ${cfg.text}`}>{w.description ?? w.message}</p>
                       </CardContent>
                     </Card>
                   );
