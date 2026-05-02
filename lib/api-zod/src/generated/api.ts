@@ -230,4 +230,30 @@ export const GetMedaiStatsResponse = zod.object({
   referralsToday: zod.number(),
   warningsIssued: zod.number(),
   avgConfidence: zod.number(),
+  highRiskCases: zod.number(),
+  casesOverTime: zod.array(
+    zod.object({
+      date: zod.string(),
+      count: zod.number(),
+    }),
+  ),
+  severityDistribution: zod.object({
+    low: zod.number(),
+    medium: zod.number(),
+    high: zod.number(),
+  }),
+  riskTypeBreakdown: zod.array(
+    zod.object({
+      type: zod.string(),
+      count: zod.number(),
+    }),
+  ),
+  recentActivity: zod.array(
+    zod.object({
+      kind: zod.enum(["case", "prescription", "patient"]),
+      description: zod.string(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+  aiInsight: zod.string(),
 });

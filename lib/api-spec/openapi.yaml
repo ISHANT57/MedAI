@@ -469,6 +469,58 @@ components:
         - safe
         - createdAt
 
+    DailyCount:
+      type: object
+      properties:
+        date:
+          type: string
+        count:
+          type: integer
+      required:
+        - date
+        - count
+
+    SeverityDistribution:
+      type: object
+      properties:
+        low:
+          type: integer
+        medium:
+          type: integer
+        high:
+          type: integer
+      required:
+        - low
+        - medium
+        - high
+
+    RiskTypeStat:
+      type: object
+      properties:
+        type:
+          type: string
+        count:
+          type: integer
+      required:
+        - type
+        - count
+
+    ActivityItem:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [case, prescription, patient]
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - kind
+        - description
+        - createdAt
+
     MedaiStats:
       type: object
       properties:
@@ -484,6 +536,24 @@ components:
           type: integer
         avgConfidence:
           type: number
+        highRiskCases:
+          type: integer
+        casesOverTime:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyCount"
+        severityDistribution:
+          $ref: "#/components/schemas/SeverityDistribution"
+        riskTypeBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskTypeStat"
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+        aiInsight:
+          type: string
       required:
         - totalPatients
         - totalCasesAnalyzed
@@ -491,6 +561,12 @@ components:
         - referralsToday
         - warningsIssued
         - avgConfidence
+        - highRiskCases
+        - casesOverTime
+        - severityDistribution
+        - riskTypeBreakdown
+        - recentActivity
+        - aiInsight
 
     MedaiError:
       type: object

@@ -1,0 +1,226 @@
+You are a senior full-stack AI engineer and healthcare product designer.
+
+Your task:
+Upgrade my existing MedAI web application (built in Replit using React + Tailwind + Flask backend) into a production-level, intelligent clinical decision support system.
+
+========================
+🎯 GOAL
+=======
+
+Transform the app from static UI into a smart, data-driven AI dashboard with:
+
+* Clinical insights
+* Visual analytics
+* Real-time alerts
+* Structured backend logic
+* Clean JSON responses
+* Strong validation and consistency
+
+========================
+🧠 MODULE 1 — AI CASE BUILDER (STRICT LOGIC)
+============================================
+
+1. Enforce strict JSON output:
+   {
+   "S": "",
+   "O": "",
+   "A": "",
+   "P": "",
+   "red_flags": [],
+   "decision": "Manage locally | Refer urgently",
+   "severity": "low | medium | high",
+   "confidence": 0,
+   "risk_summary": ""
+   }
+
+2. Rules:
+
+* No hallucination
+* No invented vitals
+* Use "No vitals provided" if missing
+* Red flags must be standardized:
+
+  * "SpO2 < 92%"
+  * "Chest pain"
+  * "Slurred speech"
+  * "Tachypnea"
+* Decision must ONLY be:
+
+  * Manage locally
+  * Refer urgently
+
+3. Add input validation:
+
+* If input length < 3 words → return error JSON
+
+========================
+💊 MODULE 2 — PRESCRIPTION SAFETY CHECKER
+=========================================
+
+Upgrade system to detect:
+
+* Drug interactions
+* Duplicate drugs (brand → generic mapping)
+* Overdose risk
+* Allergy conflicts
+
+Output JSON format:
+{
+"is_safe": true/false,
+"issues": [
+{
+"type": "",
+"severity": "low | medium | high",
+"description": ""
+}
+],
+"advice": "",
+"confidence": 0,
+"severity": ""
+}
+
+Add logic:
+
+* Warfarin + Aspirin → HIGH risk
+* Paracetamol duplicates → HIGH
+* Amoxicillin + Penicillin allergy → HIGH
+* Excess dose → HIGH
+
+========================
+👨‍⚕️ MODULE 3 — PATIENT REGISTRY
+=================================
+
+Enhance UI:
+
+* Show patient cards with:
+
+  * Name, age, gender
+  * Conditions (badges)
+  * Allergies (red tags)
+  * Current medications
+
+Add features:
+
+* Add / delete patient
+* Highlight high-risk patients
+* Link with prescription checker
+
+========================
+📊 MODULE 4 — DASHBOARD (MAJOR UPGRADE)
+=======================================
+
+1. Replace static cards with dynamic + intelligent UI:
+
+Stats:
+
+* Total Patients
+* Cases Analyzed (with +trend)
+* Prescriptions Checked
+* High Risk Cases
+* Drug Warnings
+* Avg Confidence (with label)
+
+2. Add charts (use Chart.js or Recharts):
+
+* Line chart → Cases over time
+* Pie chart → Severity distribution
+* Bar chart → Drug risk types
+
+3. Add AI Insights section:
+   Example:
+   "Most cases today are respiratory-related with moderate risk"
+
+4. Add Alerts banner:
+   "🚨 3 Critical cases need attention"
+
+5. Add Recent Activity feed:
+
+* Case analyzed
+* Prescription checked
+* Patient added
+
+6. Add Quick Actions:
+
+* Analyze Case
+* Check Prescription
+* Add Patient
+
+========================
+📂 MODULE 5 — HISTORY & RECORDS
+===============================
+
+Store:
+
+* Case inputs + outputs
+* Prescription checks
+
+Display:
+
+* Table or cards
+* Filter by:
+
+  * severity
+  * date
+  * type
+
+========================
+⚙️ BACKEND IMPROVEMENTS (Flask)
+===============================
+
+1. Add JSON validation:
+
+* If AI output invalid → retry once
+* If still invalid → return fallback error JSON
+
+2. Enforce decision consistency:
+   if decision not valid → default to "Manage locally"
+
+3. Store all data in:
+
+* JSON files OR SQLite
+
+========================
+🎨 UI/UX IMPROVEMENTS
+=====================
+
+* Add icons (medical style)
+* Add hover effects
+* Add color coding:
+
+  * Green → safe
+  * Yellow → medium
+  * Red → high risk
+* Add animations for alerts
+
+========================
+🚀 FINAL OUTPUT EXPECTATION
+===========================
+
+The app should:
+
+* Handle invalid inputs gracefully
+* Never hallucinate medical data
+* Always return clean JSON
+* Show intelligent insights
+* Look like real hospital software
+* Be demo-ready for judges
+
+========================
+📦 DELIVERABLES
+===============
+
+Provide:
+
+1. Updated frontend code (React + Tailwind)
+2. Backend Flask code (API + validation)
+3. Sample test cases
+4. Instructions to run on Replit
+
+========================
+IMPORTANT
+=========
+
+* Keep code clean and modular
+* Use beginner-friendly structure (college level)
+* Avoid unnecessary complexity
+* Focus on reliability + UI polish

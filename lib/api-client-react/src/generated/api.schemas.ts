@@ -178,6 +178,37 @@ export interface PrescriptionRecord {
   createdAt: string;
 }
 
+export interface DailyCount {
+  date: string;
+  count: number;
+}
+
+export interface SeverityDistribution {
+  low: number;
+  medium: number;
+  high: number;
+}
+
+export interface RiskTypeStat {
+  type: string;
+  count: number;
+}
+
+export type ActivityItemKind =
+  (typeof ActivityItemKind)[keyof typeof ActivityItemKind];
+
+export const ActivityItemKind = {
+  case: "case",
+  prescription: "prescription",
+  patient: "patient",
+} as const;
+
+export interface ActivityItem {
+  kind: ActivityItemKind;
+  description: string;
+  createdAt: string;
+}
+
 export interface MedaiStats {
   totalPatients: number;
   totalCasesAnalyzed: number;
@@ -185,6 +216,12 @@ export interface MedaiStats {
   referralsToday: number;
   warningsIssued: number;
   avgConfidence: number;
+  highRiskCases: number;
+  casesOverTime: DailyCount[];
+  severityDistribution: SeverityDistribution;
+  riskTypeBreakdown: RiskTypeStat[];
+  recentActivity: ActivityItem[];
+  aiInsight: string;
 }
 
 export interface MedaiError {
