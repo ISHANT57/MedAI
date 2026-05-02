@@ -17,23 +17,18 @@ const FALLBACK_RESULT = {
   severity: "low" as const,
 };
 
-const DECISION_MAP: Record<string, string> = {
-  "refer urgently": "refer_immediately",
-  "refer immediately": "refer_immediately",
-  "urgent care": "urgent_care",
-  "manage locally": "routine_care",
-  "routine care": "routine_care",
-  self_care: "self_care",
-  self_management: "self_care",
-};
-
 function mapDecision(raw: string): string {
   const lower = String(raw).toLowerCase().trim();
-  for (const [key, val] of Object.entries(DECISION_MAP)) {
-    if (lower.includes(key)) return val;
-  }
+  if (lower.includes("refer")) return "refer_immediately";
+  if (lower.includes("manage") || lower.includes("local")) return "routine_care";
   if (["refer_immediately", "urgent_care", "routine_care", "self_care"].includes(raw)) return raw;
   return "routine_care";
+}
+
+// Truncate a string to at most `maxWords` words
+function cap(text: string, maxWords = 15): string {
+  const words = String(text).trim().split(/\s+/);
+  return words.length <= maxWords ? String(text).trim() : words.slice(0, maxWords).join(" ") + "…";
 }
 
 const VALIDATION_PROMPT = `You are a medical input validator.
@@ -42,42 +37,20 @@ Invalid inputs include: random characters, empty strings, unrelated topics, or p
 Return ONLY valid JSON. No explanation. No markdown.
 {"valid": true} or {"valid": false}`;
 
-const SOAP_SYSTEM_PROMPT = `You are a clinical triage assistant for first-contact healthcare workers in resource-constrained settings.
+const SOAP_SYSTEM_PROMPT = `You are a clinical triage AI. Output ONLY a JSON object — nothing else.
 
-Convert patient input into SOAP format and triage decision.
+RULES (read carefully):
+- Output starts with { and ends with }. No text before or after. No markdown. No code fences.
+- "decision": write EXACTLY "Manage locally" OR EXACTLY "Refer urgently" — no other value.
+- "confidence": integer 0–100. No decimal. No percent sign. Example: 85 not 85% not 85.0
+- Every text field: maximum 15 words. Be concise.
+- "red_flags": list ONLY flags present in THIS case. Empty array [] if none.
+- Unknown data: write "unknown" — do not guess.
 
-STRICT OUTPUT RULES — violations will cause system failure:
-1. Return ONLY the JSON object below. No text before it. No text after it. No markdown. No code fences.
-2. "decision" MUST be EXACTLY one of these two strings — no other value is accepted:
-   "Manage locally"
-   "Refer urgently"
-3. "confidence" MUST be a whole integer between 0 and 100. No decimals. No percent sign. No quotes around the number.
-4. Each SOAP field must be 1–2 lines maximum.
-5. "red_flags" must contain ONLY patient-specific red flags observed in this case. If none exist, use [].
-6. If a field has no available information, write "unknown".
-7. Be clinically conservative — when uncertain, escalate.
+EXAMPLE OUTPUT (copy this structure exactly):
+{"S":"45M, chest pain 2h, radiating to left arm.","O":"BP 160/100, diaphoretic, SpO2 95%.","A":"Suspected acute MI.","P":"Aspirin, ECG, IV access, urgent referral.","red_flags":["chest pain radiating to arm","diaphoresis"],"decision":"Refer urgently","confidence":92,"severity":"high"}
 
-Severity:
-- "high" — life-threatening or organ-threatening
-- "medium" — significant illness needing prompt attention
-- "low" — mild, manageable condition
-
-Decision criteria:
-- "Refer urgently" — life-threatening, needs emergency care now or within hours
-- "Manage locally" — can be handled safely at primary care level
-
-Output exactly this structure:
-{
-  "S": "",
-  "O": "",
-  "A": "",
-  "P": "",
-  "red_flags": [],
-  "decision": "Manage locally",
-  "confidence": 75,
-  "severity": "low",
-  "summary": ""
-}`;
+NOW output JSON for the patient below:`;
 
 router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
   const parsed = AnalyzeSymptomsBody.safeParse(req.body);
@@ -89,11 +62,7 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
   const { symptoms, patientId } = parsed.data;
 
   if (!symptoms || symptoms.trim().length < 5) {
-    res.status(400).json({
-      error: true,
-      message: "Invalid or insufficient input",
-      confidence: 0,
-    });
+    res.status(400).json({ error: true, message: "Invalid or insufficient input", confidence: 0 });
     return;
   }
 
@@ -101,7 +70,7 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
   let isValidInput = true;
   try {
     const validationResponse = await openai.chat.completions.create({
-      model: "gpt-5.4",
+      model: "gpt-4o-mini",
       max_completion_tokens: 20,
       messages: [
         { role: "system", content: VALIDATION_PROMPT },
@@ -113,16 +82,11 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
     const validation = JSON.parse(validationText) as { valid?: boolean };
     isValidInput = validation.valid !== false;
   } catch {
-    // If validation fails, allow through — better to over-process than reject valid input
     isValidInput = true;
   }
 
   if (!isValidInput) {
-    res.status(400).json({
-      error: true,
-      message: "Invalid or insufficient input",
-      confidence: 0,
-    });
+    res.status(400).json({ error: true, message: "Invalid or insufficient input", confidence: 0 });
     return;
   }
 
@@ -130,11 +94,11 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
   let aiResult: Record<string, unknown> = {};
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5.4",
-      max_completion_tokens: 1024,
+      model: "gpt-4o",
+      max_completion_tokens: 400,
       messages: [
         { role: "system", content: SOAP_SYSTEM_PROMPT },
-        { role: "user", content: `Patient: ${symptoms}` },
+        { role: "user", content: symptoms },
       ],
       response_format: { type: "json_object" },
     });
@@ -146,30 +110,32 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
     aiResult = {};
   }
 
-  // Map AI output fields (S/O/A/P) → our schema, with safe defaults
-  const subjective = String(aiResult.S ?? aiResult.subjective ?? FALLBACK_RESULT.subjective);
-  const objective = String(aiResult.O ?? aiResult.objective ?? FALLBACK_RESULT.objective);
-  const assessment = String(aiResult.A ?? aiResult.assessment ?? FALLBACK_RESULT.assessment);
-  const plan = String(aiResult.P ?? aiResult.plan ?? FALLBACK_RESULT.plan);
+  // Map AI output fields → our schema, with safe defaults and word caps
+  const subjective = cap(String(aiResult.S ?? aiResult.subjective ?? FALLBACK_RESULT.subjective));
+  const objective = cap(String(aiResult.O ?? aiResult.objective ?? FALLBACK_RESULT.objective));
+  const assessment = cap(String(aiResult.A ?? aiResult.assessment ?? FALLBACK_RESULT.assessment));
+  const plan = cap(String(aiResult.P ?? aiResult.plan ?? FALLBACK_RESULT.plan));
+
   const redFlags = Array.isArray(aiResult.red_flags)
     ? (aiResult.red_flags as string[])
     : Array.isArray(aiResult.redFlags)
     ? (aiResult.redFlags as string[])
     : [];
-  const rawDecision = String(aiResult.decision ?? aiResult.triageDecision ?? "Manage locally");
+
+  const rawDecision = String(aiResult.decision ?? "Manage locally");
   const triageDecision = mapDecision(rawDecision);
 
-  // Enforce integer 0–100: strip any "%" or decimal, clamp, then round
+  // Enforce integer 0–100: strip "%" or decimal, clamp, then round
   const rawConfidence = String(aiResult.confidence ?? "0").replace(/%/g, "").trim();
   const confidence = Math.min(100, Math.max(0, Math.round(parseFloat(rawConfidence) || 0)));
+
   const severity = ["low", "medium", "high"].includes(String(aiResult.severity))
-    ? String(aiResult.severity)
-    : confidence >= 70 && triageDecision === "refer_immediately"
+    ? (String(aiResult.severity) as "low" | "medium" | "high")
+    : triageDecision === "refer_immediately"
     ? "high"
-    : triageDecision === "urgent_care"
-    ? "medium"
     : "low";
-  const summary = String(aiResult.summary ?? FALLBACK_RESULT.summary);
+
+  const summary = "";
 
   const [record] = await db
     .insert(caseRecordsTable)

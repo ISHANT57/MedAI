@@ -16,47 +16,21 @@ Invalid inputs include: random characters, empty strings, unrelated topics, or p
 Return ONLY valid JSON. No explanation. No markdown.
 {"valid": true} or {"valid": false}`;
 
-const MEDICATION_SAFETY_PROMPT = `You are a medication safety assistant (clinical pharmacist AI).
+const MEDICATION_SAFETY_PROMPT = `You are a medication safety AI. Output ONLY a JSON object — nothing else.
 
-Analyze the medication list for:
-- Duplicate drugs (same active ingredient, different brand names)
-- Overdose risk (combined doses exceeding safe daily limits)
-- Allergy conflicts (if patient allergies are mentioned)
-- Drug-drug interactions (known clinically significant interactions)
+RULES (read carefully):
+- Output starts with { and ends with }. No text before or after. No markdown. No code fences.
+- "confidence": integer 0–100. No decimal. No percent sign. Example: 88 not 88% not 88.0
+- "advice": maximum 15 words. One sentence only.
+- "message" in each issue: maximum 15 words. One sentence only.
+- "is_safe": true ONLY when there are zero high-severity issues.
+- Overall "severity": "high" if any issue is high; "medium" if any medium (no high); else "low".
 
-Rules:
-- Be conservative: flag if unsure — patient safety first
-- Keep issue messages short and specific (1–2 lines)
-- Use exact drug names from the input
-- If no issues → return empty issues array and is_safe: true
-- "safe" is true ONLY if there are NO high-severity issues
+EXAMPLE OUTPUT (copy this structure exactly):
+{"is_safe":false,"issues":[{"type":"interaction","severity":"high","message":"Aspirin + Warfarin increases bleeding risk significantly.","medicines":["Aspirin","Warfarin"]}],"advice":"Avoid combination; consult physician immediately.","confidence":91,"severity":"high"}
 
-Severity levels:
-- "high" — potentially life-threatening, must not co-administer
-- "medium" — clinically significant, requires monitoring or dose adjustment
-- "low" — minor concern, inform patient
+NOW output JSON for the prescription below:`;
 
-Overall severity:
-- "high" if any issue is high severity
-- "medium" if any issue is medium (and none are high)
-- "low" if all issues are low or none exist
-
-Return ONLY valid JSON. No explanation. No markdown.
-
-{
-  "is_safe": true,
-  "issues": [
-    {
-      "type": "duplicate | overdose | interaction | contraindication | general",
-      "severity": "low | medium | high",
-      "message": "",
-      "medicines": []
-    }
-  ],
-  "advice": "",
-  "confidence": 0,
-  "severity": "low | medium | high"
-}`;
 
 router.post("/medai/check-prescription", async (req, res): Promise<void> => {
   const parsed = CheckPrescriptionBody.safeParse(req.body);
