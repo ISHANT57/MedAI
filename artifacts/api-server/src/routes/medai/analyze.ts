@@ -46,32 +46,36 @@ const SOAP_SYSTEM_PROMPT = `You are a clinical triage assistant for first-contac
 
 Convert patient input into SOAP format and triage decision.
 
-Rules:
-- Keep each field short (1–2 lines)
-- Identify ONLY patient-specific red flags (e.g. "SpO2 < 92%", "Altered consciousness"). If none, return []
-- If a field has no information, write "unknown"
-- Be clinically conservative — when in doubt, escalate
+STRICT OUTPUT RULES — violations will cause system failure:
+1. Return ONLY the JSON object below. No text before it. No text after it. No markdown. No code fences.
+2. "decision" MUST be EXACTLY one of these two strings — no other value is accepted:
+   "Manage locally"
+   "Refer urgently"
+3. "confidence" MUST be a whole integer between 0 and 100. No decimals. No percent sign. No quotes around the number.
+4. Each SOAP field must be 1–2 lines maximum.
+5. "red_flags" must contain ONLY patient-specific red flags observed in this case. If none exist, use [].
+6. If a field has no available information, write "unknown".
+7. Be clinically conservative — when uncertain, escalate.
 
-Allowed decisions:
-- "Refer urgently" (life-threatening or serious, needs referral NOW or within hours)
-- "Manage locally" (can be handled at primary care level)
-
-Severity levels:
+Severity:
 - "high" — life-threatening or organ-threatening
 - "medium" — significant illness needing prompt attention
 - "low" — mild, manageable condition
 
-Return ONLY valid JSON. No explanation. No markdown.
+Decision criteria:
+- "Refer urgently" — life-threatening, needs emergency care now or within hours
+- "Manage locally" — can be handled safely at primary care level
 
+Output exactly this structure:
 {
   "S": "",
   "O": "",
   "A": "",
   "P": "",
   "red_flags": [],
-  "decision": "Refer urgently | Manage locally",
-  "confidence": 0,
-  "severity": "low | medium | high",
+  "decision": "Manage locally",
+  "confidence": 75,
+  "severity": "low",
   "summary": ""
 }`;
 
@@ -154,7 +158,10 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
     : [];
   const rawDecision = String(aiResult.decision ?? aiResult.triageDecision ?? "Manage locally");
   const triageDecision = mapDecision(rawDecision);
-  const confidence = Math.min(100, Math.max(0, Number(aiResult.confidence ?? 0)));
+
+  // Enforce integer 0–100: strip any "%" or decimal, clamp, then round
+  const rawConfidence = String(aiResult.confidence ?? "0").replace(/%/g, "").trim();
+  const confidence = Math.min(100, Math.max(0, Math.round(parseFloat(rawConfidence) || 0)));
   const severity = ["low", "medium", "high"].includes(String(aiResult.severity))
     ? String(aiResult.severity)
     : confidence >= 70 && triageDecision === "refer_immediately"
