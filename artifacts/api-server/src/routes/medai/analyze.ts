@@ -219,6 +219,114 @@ EXAMPLE (copy structure, not content):
 
 NOW output JSON for the patient below:`;
 
+// ─── Narrative streaming prompt ───────────────────────────────────────────────
+const NARRATIVE_STREAM_PROMPT = `You are a senior emergency physician reviewing a patient case in real-time.
+Write your immediate clinical commentary as you read the presentation — 3 sentences maximum, 55 words max.
+Think out loud: your initial impression, the key clinical concern, and the immediate action needed.
+Be direct, authoritative, and concise. No bullet points — flowing clinical reasoning only.
+Do NOT start with "I" — start with the clinical observation itself.`;
+
+// ─── Streaming analysis endpoint ──────────────────────────────────────────────
+router.post("/medai/analyze-symptoms/stream", async (req, res): Promise<void> => {
+  const { symptoms, patientId } = req.body as { symptoms?: string; patientId?: number | null };
+
+  if (!symptoms?.trim() || symptoms.trim().length < 5) {
+    res.status(400).json({ error: true, message: "Invalid or insufficient input" });
+    return;
+  }
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders();
+
+  const send = (data: object) => {
+    try { res.write(`data: ${JSON.stringify(data)}\n\n`); } catch { /* client gone */ }
+  };
+
+  try {
+    const booster = applyTriageBooster(symptoms);
+    if (booster.boosted) req.log.info({ alerts: booster.alerts }, "Triage booster activated (stream)");
+
+    // ── Phase 1: Stream narrative commentary ──────────────────────────────────
+    const narrativeStream = await openai.chat.completions.create({
+      model: "gpt-4o",
+      max_completion_tokens: 80,
+      stream: true,
+      messages: [
+        { role: "system", content: NARRATIVE_STREAM_PROMPT },
+        { role: "user",   content: booster.augmentedInput  },
+      ],
+    });
+
+    for await (const chunk of narrativeStream) {
+      const text = chunk.choices[0]?.delta?.content ?? "";
+      if (text) send({ type: "chunk", text });
+    }
+
+    send({ type: "thinking" }); // Phase 2 starts
+
+    // ── Phase 2: Structured JSON analysis ────────────────────────────────────
+    let aiResult: Record<string, unknown> = {};
+    try {
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        max_completion_tokens: 400,
+        messages: [
+          { role: "system", content: SOAP_SYSTEM_PROMPT  },
+          { role: "user",   content: booster.augmentedInput },
+        ],
+        response_format: { type: "json_object" },
+      });
+      aiResult = JSON.parse(response.choices[0]?.message?.content ?? "{}") as Record<string, unknown>;
+    } catch (err) {
+      req.log.error({ err }, "Streaming structured analysis failed");
+    }
+
+    const hallucinationWarnings = detectHallucinations(aiResult, symptoms);
+    const subjective = cap(String(aiResult.S ?? aiResult.subjective ?? FALLBACK_RESULT.subjective));
+    const objective  = cap(String(aiResult.O ?? aiResult.objective  ?? FALLBACK_RESULT.objective));
+    const assessment = cap(String(aiResult.A ?? aiResult.assessment ?? FALLBACK_RESULT.assessment));
+    const plan       = cap(String(aiResult.P ?? aiResult.plan       ?? FALLBACK_RESULT.plan));
+
+    const redFlags = Array.isArray(aiResult.red_flags) ? (aiResult.red_flags as string[])
+                   : Array.isArray(aiResult.redFlags)   ? (aiResult.redFlags  as string[]) : [];
+
+    const rawDecision = String(aiResult.decision ?? "Manage locally");
+    let triageDecision = mapDecision(rawDecision);
+    const rawConfidence = String(aiResult.confidence ?? "0").replace(/%/g, "").trim();
+    const confidence = Math.min(100, Math.max(0, Math.round(parseFloat(rawConfidence) || 0)));
+
+    let severity: "low" | "medium" | "high" = ["low", "medium", "high"].includes(String(aiResult.severity))
+      ? (String(aiResult.severity) as "low" | "medium" | "high")
+      : triageDecision === "refer_immediately" ? "high" : "low";
+
+    if (severity === "high" && triageDecision !== "refer_immediately") triageDecision = "refer_immediately";
+    if (triageDecision === "refer_immediately" && severity !== "high") severity = "high";
+    if ((severity === "low" || severity === "medium") && triageDecision === "refer_immediately") triageDecision = "routine_care";
+
+    const summary = hallucinationWarnings.length > 0 ? `VALIDATION: ${hallucinationWarnings.join(" | ")}` : "";
+
+    const [record] = await db.insert(caseRecordsTable).values({
+      patientId: patientId ?? null,
+      symptoms, subjective, objective, assessment, plan,
+      triageDecision, confidence, redFlags, summary, severity,
+    }).returning();
+
+    const parsedRecord = AnalyzeSymptomsResponse.parse({
+      ...record,
+      createdAt: record.createdAt.toISOString(),
+    });
+
+    send({ type: "done", record: parsedRecord });
+  } catch (err) {
+    req.log.error({ err }, "Stream endpoint failed");
+    send({ type: "error", message: "Analysis failed — please try again" });
+  }
+
+  res.end();
+});
+
 router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
   const parsed = AnalyzeSymptomsBody.safeParse(req.body);
   if (!parsed.success) {

@@ -1,8 +1,8 @@
-import { useGetMedaiStats } from "@workspace/api-client-react";
+import { useGetMedaiStats, useListCaseRecords } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import {
   Activity, Users, Pill, AlertTriangle, LayoutDashboard,
-  TrendingUp, ShieldAlert, Zap, Clock, Brain, ChevronRight,
+  TrendingUp, ShieldAlert, Zap, Clock, Brain, ChevronRight, MapPin,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -24,8 +24,8 @@ const ACTIVITY_META: Record<string, { icon: React.ReactNode; color: string }> = 
 
 function timeAgo(iso: string) {
   const secs = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (secs < 60)   return "just now";
-  if (secs < 3600) return `${Math.floor(secs / 60)}m ago`;
+  if (secs < 60)    return "just now";
+  if (secs < 3600)  return `${Math.floor(secs / 60)}m ago`;
   if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`;
   return `${Math.floor(secs / 86400)}d ago`;
 }
@@ -33,24 +33,15 @@ function timeAgo(iso: string) {
 function StatCard({
   title, value, sub, icon, highlight,
 }: {
-  title: string;
-  value: string | number;
-  sub?: string;
-  icon: React.ReactNode;
-  highlight?: "red" | "amber" | "green";
+  title: string; value: string | number; sub?: string;
+  icon: React.ReactNode; highlight?: "red" | "amber" | "green";
 }) {
   const border = highlight === "red"   ? "border-red-200 bg-gradient-to-br from-red-50 to-rose-50"
                : highlight === "amber" ? "border-amber-200 bg-gradient-to-br from-amber-50 to-yellow-50"
                : highlight === "green" ? "border-green-200 bg-gradient-to-br from-green-50 to-emerald-50"
                : "border-border bg-card";
-  const textVal  = highlight === "red"   ? "text-red-700"
-                 : highlight === "amber" ? "text-amber-700"
-                 : highlight === "green" ? "text-green-700"
-                 : "text-foreground";
-  const textMeta = highlight === "red"   ? "text-red-600"
-                 : highlight === "amber" ? "text-amber-600"
-                 : highlight === "green" ? "text-green-600"
-                 : "text-muted-foreground";
+  const textVal  = highlight === "red" ? "text-red-700" : highlight === "amber" ? "text-amber-700" : highlight === "green" ? "text-green-700" : "text-foreground";
+  const textMeta = highlight === "red" ? "text-red-600" : highlight === "amber" ? "text-amber-600" : highlight === "green" ? "text-green-600" : "text-muted-foreground";
   return (
     <Card className={`border rounded-2xl shadow-sm hover:shadow-lg hover:scale-[1.03] transition-all duration-300 cursor-default ${border}`}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 pt-4 px-4">
@@ -67,8 +58,117 @@ function StatCard({
   );
 }
 
+// ─── Outbreak Heatmap ─────────────────────────────────────────────────────────
+function OutbreakHeatmap({ records }: { records: Array<{ createdAt: string; severity: string }> }) {
+  const today = new Date();
+  const days = Array.from({ length: 84 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() - (83 - i));
+    return d.toISOString().slice(0, 10);
+  });
+
+  const countByDay = new Map<string, { count: number; hasHigh: boolean }>();
+  for (const rec of records) {
+    const day = new Date(rec.createdAt).toISOString().slice(0, 10);
+    const prev = countByDay.get(day) ?? { count: 0, hasHigh: false };
+    countByDay.set(day, { count: prev.count + 1, hasHigh: prev.hasHigh || rec.severity === "high" });
+  }
+
+  const spikeDays = days.filter((d) => (countByDay.get(d)?.count ?? 0) >= 3);
+  const hasSpike  = spikeDays.length >= 2;
+  const totalActiveDays = days.filter((d) => (countByDay.get(d)?.count ?? 0) > 0).length;
+  const peakDay   = days.reduce((best, d) =>
+    (countByDay.get(d)?.count ?? 0) > (countByDay.get(best)?.count ?? 0) ? d : best, days[0]);
+  const peakCount = countByDay.get(peakDay)?.count ?? 0;
+
+  const getCell = (day: string) => {
+    const data = countByDay.get(day);
+    if (!data) return { bg: "bg-muted/30 hover:bg-muted/60", ring: "" };
+    if (data.hasHigh || data.count >= 6) return { bg: "bg-red-500 hover:bg-red-600", ring: "ring-1 ring-red-400" };
+    if (data.count >= 3) return { bg: "bg-amber-400 hover:bg-amber-500", ring: "ring-1 ring-amber-300" };
+    if (data.count >= 1) return { bg: "bg-emerald-400 hover:bg-emerald-500", ring: "ring-1 ring-emerald-300" };
+    return { bg: "bg-muted/30 hover:bg-muted/60", ring: "" };
+  };
+
+  const weeks: string[][] = [];
+  for (let i = 0; i < 84; i += 7) weeks.push(days.slice(i, i + 7));
+
+  const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const firstDay = new Date(days[0]).getDay();
+
+  return (
+    <Card className="rounded-2xl shadow-sm hover:shadow-md transition-shadow">
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div>
+            <div className="flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-rose-500" />
+              <CardTitle className="text-sm font-semibold">Disease Outbreak Tracker</CardTitle>
+              {hasSpike && (
+                <span className="text-[10px] font-bold bg-red-100 text-red-700 border border-red-300 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-500" />
+                  </span>
+                  Clustering detected
+                </span>
+              )}
+            </div>
+            <CardDescription className="text-xs mt-0.5">
+              Case volume heatmap — last 12 weeks · {totalActiveDays} active days
+              {peakCount > 0 && ` · Peak: ${peakCount} cases on ${peakDay}`}
+            </CardDescription>
+          </div>
+          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-muted/40 inline-block" /> None</span>
+            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-emerald-400 inline-block" /> Low</span>
+            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-amber-400 inline-block" /> Moderate</span>
+            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-red-500 inline-block" /> High / Severe</span>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {hasSpike && (
+          <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            Unusual clustering detected — {spikeDays.length} days with ≥3 cases in the last 12 weeks. Consider outbreak investigation.
+          </div>
+        )}
+
+        <div className="flex gap-1 overflow-x-auto pb-1">
+          {/* Day labels */}
+          <div className="flex flex-col gap-1 mr-1 shrink-0">
+            {DOW.map((d, i) => (
+              <div key={d} className={`h-3.5 w-6 flex items-center text-[10px] text-muted-foreground ${(firstDay + i) % 2 === 0 ? "" : "opacity-0"}`}>
+                {d[0]}
+              </div>
+            ))}
+          </div>
+          {weeks.map((week, wi) => (
+            <div key={wi} className="flex flex-col gap-1 shrink-0">
+              {week.map((day) => {
+                const data = countByDay.get(day);
+                const cell = getCell(day);
+                return (
+                  <div
+                    key={day}
+                    title={`${day}: ${data?.count ?? 0} case${data?.count === 1 ? "" : "s"}${data?.hasHigh ? " (HIGH severity)" : ""}`}
+                    className={`w-3.5 h-3.5 rounded-sm cursor-default transition-all ${cell.bg} ${cell.ring}`}
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Main page ────────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const { data: stats, isLoading } = useGetMedaiStats();
+  const { data: caseRecords = [] }  = useListCaseRecords(undefined);
   const hasAlerts = stats && (stats.referralsToday >= 1 || stats.highRiskCases >= 1);
 
   return (
@@ -99,7 +199,7 @@ export default function Dashboard() {
         }
       />
 
-      {/* Alerts banner — pulsing */}
+      {/* Alerts banner */}
       {!isLoading && hasAlerts && (
         <div className="flex items-center gap-3 rounded-2xl border border-red-300 bg-gradient-to-r from-red-500 to-rose-600 px-5 py-3 text-white shadow-lg animate-in fade-in">
           <span className="relative flex h-3 w-3 flex-shrink-0">
@@ -139,11 +239,11 @@ export default function Dashboard() {
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <StatCard title="Patients"           value={stats.totalPatients}          icon={<Users className="w-4 h-4" />} />
-          <StatCard title="Cases"              value={stats.totalCasesAnalyzed}     icon={<Activity className="w-4 h-4" />} />
-          <StatCard title="Prescriptions"      value={stats.totalPrescriptionChecks} icon={<Pill className="w-4 h-4" />} />
-          <StatCard title="High Risk"          value={stats.highRiskCases}          icon={<AlertTriangle className="w-4 h-4" />} highlight={stats.highRiskCases > 0 ? "red" : undefined} />
-          <StatCard title="Drug Warnings"      value={stats.warningsIssued}         icon={<ShieldAlert className="w-4 h-4" />} highlight={stats.warningsIssued > 0 ? "amber" : undefined} />
+          <StatCard title="Patients"      value={stats.totalPatients}           icon={<Users className="w-4 h-4" />} />
+          <StatCard title="Cases"         value={stats.totalCasesAnalyzed}      icon={<Activity className="w-4 h-4" />} />
+          <StatCard title="Prescriptions" value={stats.totalPrescriptionChecks}  icon={<Pill className="w-4 h-4" />} />
+          <StatCard title="High Risk"     value={stats.highRiskCases}            icon={<AlertTriangle className="w-4 h-4" />} highlight={stats.highRiskCases > 0 ? "red" : undefined} />
+          <StatCard title="Drug Warnings" value={stats.warningsIssued}           icon={<ShieldAlert className="w-4 h-4" />}  highlight={stats.warningsIssued > 0 ? "amber" : undefined} />
           <StatCard
             title="Avg Confidence"
             value={`${stats.avgConfidence}%`}
@@ -153,6 +253,9 @@ export default function Dashboard() {
           />
         </div>
       )}
+
+      {/* ── Outbreak Heatmap ─────────────────────────────────────────────── */}
+      <OutbreakHeatmap records={caseRecords.map((r) => ({ createdAt: r.createdAt, severity: r.severity }))} />
 
       {/* Charts row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -195,9 +298,7 @@ export default function Dashboard() {
                 <ResponsiveContainer width="100%" height={200}>
                   <PieChart>
                     <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4} dataKey="value">
-                      {pieData.map((_, i) => (
-                        <Cell key={i} fill={[SEV_COLORS.low, SEV_COLORS.medium, SEV_COLORS.high][i]} />
-                      ))}
+                      {pieData.map((_, i) => <Cell key={i} fill={[SEV_COLORS.low, SEV_COLORS.medium, SEV_COLORS.high][i]} />)}
                     </Pie>
                     <Tooltip />
                     <Legend iconType="circle" iconSize={8} />
@@ -231,9 +332,7 @@ export default function Dashboard() {
                   <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                   <Tooltip />
                   <Bar dataKey="count" radius={[6, 6, 0, 0]}>
-                    {stats.riskTypeBreakdown.map((_, i) => (
-                      <Cell key={i} fill={RISK_COLORS[i % RISK_COLORS.length]} />
-                    ))}
+                    {stats.riskTypeBreakdown.map((_, i) => <Cell key={i} fill={RISK_COLORS[i % RISK_COLORS.length]} />)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -291,9 +390,7 @@ export default function Dashboard() {
                 <ChevronRight className="w-5 h-5 opacity-60" />
               </div>
               <CardTitle className="text-base mt-2">AI Case Builder</CardTitle>
-              <CardDescription className="text-white/70 text-xs">
-                Generate SOAP notes and triage decisions from symptoms.
-              </CardDescription>
+              <CardDescription className="text-white/70 text-xs">Generate SOAP notes and triage decisions from symptoms.</CardDescription>
             </CardHeader>
           </Card>
         </Link>
@@ -305,9 +402,7 @@ export default function Dashboard() {
                 <ChevronRight className="w-5 h-5 opacity-60" />
               </div>
               <CardTitle className="text-base mt-2">Prescription Safety</CardTitle>
-              <CardDescription className="text-white/70 text-xs">
-                Detect drug interactions, duplicates, and overdose risks.
-              </CardDescription>
+              <CardDescription className="text-white/70 text-xs">Detect drug interactions, duplicates, and overdose risks.</CardDescription>
             </CardHeader>
           </Card>
         </Link>
@@ -319,9 +414,7 @@ export default function Dashboard() {
                 <ChevronRight className="w-5 h-5 opacity-60" />
               </div>
               <CardTitle className="text-base mt-2">Patient Registry</CardTitle>
-              <CardDescription className="text-white/70 text-xs">
-                Manage profiles, emergency cards, and case history.
-              </CardDescription>
+              <CardDescription className="text-white/70 text-xs">Manage profiles, emergency cards, and case history.</CardDescription>
             </CardHeader>
           </Card>
         </Link>

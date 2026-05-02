@@ -1,11 +1,12 @@
 import { useState, useRef, useCallback } from "react";
-import { useAnalyzeSymptoms } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Stethoscope, AlertTriangle, ShieldAlert, CheckCircle2,
   FlaskConical, Mic, MicOff, Download, Brain, Languages,
-  TrendingUp, Zap,
+  TrendingUp, Zap, Cpu,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { VitalsPanel } from "@/components/vitals-panel";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -17,7 +18,7 @@ const LANG = {
     subtitle: "Generate structured clinical SOAP notes and triage decisions from free-text symptoms.",
     placeholder: "e.g. 45M presenting with breathlessness for 2 days, accompanied by fever of 39°C. Known diabetic. SpO2 reading at 94%.",
     analyzeBtn: "Analyze Case",
-    analyzingBtn: "Analyzing Case...",
+    analyzingBtn: "Analyzing...",
     demoLabel: "Demo cases — click to load",
     triageDecision: "Triage Decision",
     soapNote: "SOAP Note",
@@ -57,13 +58,12 @@ const LANG = {
 } as const;
 type Lang = keyof typeof LANG;
 
-// ─── Severity styles ──────────────────────────────────────────────────────────
+// ─── Severity / triage styles ─────────────────────────────────────────────────
 const SEVERITY_STYLES = {
   high:   { badge: "bg-red-100 text-red-700 border border-red-300 font-semibold",     label: { en: "High Risk",   hi: "उच्च जोखिम"  } },
   medium: { badge: "bg-amber-100 text-amber-700 border border-amber-300 font-semibold", label: { en: "Medium Risk", hi: "मध्यम जोखिम" } },
   low:    { badge: "bg-green-100 text-green-700 border border-green-300 font-semibold", label: { en: "Low Risk",    hi: "कम जोखिम"    } },
 };
-
 const TRIAGE_CONFIG: Record<string, { color: string; text: string }> = {
   refer_immediately: { color: "border-red-400 bg-red-50",     text: "text-red-700"   },
   urgent_care:       { color: "border-red-400 bg-red-50",     text: "text-red-700"   },
@@ -112,7 +112,7 @@ function ConfidenceBar({ value, lang }: { value: number; lang: Lang }) {
         <span className={`font-bold font-mono ${textColor}`}>{pct}%</span>
       </div>
       <div className="h-2 rounded-full bg-muted overflow-hidden">
-        <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
+        <div className={`h-full rounded-full transition-all duration-700 ${color}`} style={{ width: `${pct}%` }} />
       </div>
       {pct < 60 && (
         <p className="text-xs text-red-600 font-medium flex items-center gap-1">
@@ -127,37 +127,24 @@ function ConfidenceBar({ value, lang }: { value: number; lang: Lang }) {
 function WhyDecision({
   redFlags, severity, triageDecision, confidence, lang,
 }: {
-  redFlags: string[];
-  severity: string;
-  triageDecision: string;
-  confidence: number;
-  lang: Lang;
+  redFlags: string[]; severity: string; triageDecision: string; confidence: number; lang: Lang;
 }) {
   const t = LANG[lang];
   const isUrgent = triageDecision === "refer_immediately" || triageDecision === "urgent_care";
   const factors: string[] = [];
-
   if (redFlags.length > 0)
     factors.push(`${redFlags.length} red flag${redFlags.length > 1 ? "s" : ""} detected: ${redFlags.slice(0, 2).join("; ")}${redFlags.length > 2 ? "…" : ""}`);
-  if (severity === "high")
-    factors.push("Overall case severity classified as HIGH — requires escalation.");
-  if (severity === "medium")
-    factors.push("Moderate clinical concern — monitoring required.");
-  if (isUrgent && redFlags.length === 0)
-    factors.push("Clinical presentation pattern consistent with urgent referral criteria.");
-  if (confidence >= 85)
-    factors.push(`AI confidence is high (${confidence}%) — supporting this decision.`);
-  if (confidence < 70)
-    factors.push(`AI confidence is lower (${confidence}%) — consider adding more clinical detail.`);
-  if (!isUrgent && redFlags.length === 0)
-    factors.push("No danger signs or red flags identified — safe for community management.");
-
+  if (severity === "high")   factors.push("Overall case severity classified as HIGH — requires escalation.");
+  if (severity === "medium") factors.push("Moderate clinical concern — monitoring required.");
+  if (isUrgent && redFlags.length === 0) factors.push("Clinical presentation pattern consistent with urgent referral criteria.");
+  if (confidence >= 85) factors.push(`AI confidence is high (${confidence}%) — supporting this decision.`);
+  if (confidence < 70)  factors.push(`AI confidence is lower (${confidence}%) — consider adding more clinical detail.`);
+  if (!isUrgent && redFlags.length === 0) factors.push("No danger signs or red flags identified — safe for community management.");
   return (
     <Card className="border-indigo-200 bg-indigo-50/50">
       <CardHeader className="pb-3">
         <CardTitle className="text-sm flex items-center gap-2 text-indigo-800">
-          <Brain className="w-4 h-4" />
-          {t.whyDecision}
+          <Brain className="w-4 h-4" /> {t.whyDecision}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -176,153 +163,176 @@ function WhyDecision({
 
 // ─── PDF generator ────────────────────────────────────────────────────────────
 async function downloadReferralPDF(params: {
-  symptoms: string;
-  decision: string;
-  severity: string;
-  confidence: number;
-  redFlags: string[];
-  soap: { subjective: string; objective: string; assessment: string; plan: string };
+  symptoms: string; decision: string; severity: string; confidence: number;
+  redFlags: string[]; soap: { subjective: string; objective: string; assessment: string; plan: string };
 }) {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF();
-  const margin = 20;
-  let y = margin;
-
+  const margin = 20; let y = margin;
   const line = (text: string, size = 11, bold = false) => {
-    doc.setFontSize(size);
-    doc.setFont("helvetica", bold ? "bold" : "normal");
+    doc.setFontSize(size); doc.setFont("helvetica", bold ? "bold" : "normal");
     const lines = doc.splitTextToSize(text, 170);
-    doc.text(lines, margin, y);
-    y += lines.length * (size * 0.45) + 2;
+    doc.text(lines, margin, y); y += lines.length * (size * 0.45) + 2;
   };
   const gap = (n = 6) => { y += n; };
   const rule = () => { doc.setDrawColor(180); doc.line(margin, y, 190, y); gap(4); };
-
-  // Header
-  doc.setFillColor(239, 68, 68);
-  doc.rect(0, 0, 210, 22, "F");
+  doc.setFillColor(239, 68, 68); doc.rect(0, 0, 210, 22, "F");
   doc.setTextColor(255, 255, 255);
   line("URGENT REFERRAL LETTER — MedAI Clinical Decision Support", 14, true);
-  doc.setTextColor(0, 0, 0);
-  y = 30;
-
-  line(`Date: ${new Date().toLocaleString()}`, 10);
-  gap();
-  rule();
-
-  line("PATIENT PRESENTATION", 12, true);
-  gap(3);
-  line(params.symptoms);
-  gap();
-  rule();
-
-  line("CLINICAL DECISION", 12, true);
-  gap(3);
+  doc.setTextColor(0, 0, 0); y = 30;
+  line(`Date: ${new Date().toLocaleString()}`, 10); gap(); rule();
+  line("PATIENT PRESENTATION", 12, true); gap(3); line(params.symptoms); gap(); rule();
+  line("CLINICAL DECISION", 12, true); gap(3);
   line(`Decision: ${params.decision}`, 11, true);
   line(`Severity: ${params.severity.toUpperCase()}`);
-  line(`AI Confidence: ${params.confidence}%`);
-  gap();
-  rule();
-
+  line(`AI Confidence: ${params.confidence}%`); gap(); rule();
   if (params.redFlags.length > 0) {
-    line("RED FLAGS IDENTIFIED", 12, true);
-    gap(3);
-    params.redFlags.forEach((f) => line(`• ${f}`));
-    gap();
-    rule();
+    line("RED FLAGS IDENTIFIED", 12, true); gap(3);
+    params.redFlags.forEach((f) => line(`• ${f}`)); gap(); rule();
   }
-
-  line("SOAP NOTE SUMMARY", 12, true);
-  gap(3);
+  line("SOAP NOTE SUMMARY", 12, true); gap(3);
   line("Subjective:", 10, true); line(params.soap.subjective, 10); gap(2);
   line("Objective:",  10, true); line(params.soap.objective,  10); gap(2);
   line("Assessment:", 10, true); line(params.soap.assessment, 10); gap(2);
-  line("Plan:",       10, true); line(params.soap.plan,       10);
-  gap();
-  rule();
-
+  line("Plan:",       10, true); line(params.soap.plan,       10); gap(); rule();
   line("Generated by MedAI Clinical Decision Support System", 9);
   line("This referral is AI-assisted. Final clinical decision rests with the treating physician.", 9);
-
   doc.save(`referral-${Date.now()}.pdf`);
 }
 
-// ─── Voice input — minimal inline types to avoid @types/wicg-speech-api dep ──
+// ─── Voice input ──────────────────────────────────────────────────────────────
 interface SREvent { results: { [i: number]: { [i: number]: { transcript: string } } } }
 interface SRInstance {
   lang: string; interimResults: boolean; maxAlternatives: number;
   onresult: ((e: SREvent) => void) | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
+  onend: (() => void) | null; onerror: (() => void) | null;
   start(): void; stop(): void;
 }
 interface SRConstructor { new(): SRInstance }
-type AnyWindow = Window & {
-  SpeechRecognition?: SRConstructor;
-  webkitSpeechRecognition?: SRConstructor;
-};
+type AnyWindow = Window & { SpeechRecognition?: SRConstructor; webkitSpeechRecognition?: SRConstructor };
 
 function useVoiceInput(onResult: (text: string) => void) {
   const [listening, setListening] = useState(false);
   const recogRef = useRef<SRInstance | null>(null);
-
   const toggle = useCallback(() => {
     const w = window as unknown as AnyWindow;
     const SR = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!SR) { alert("Voice input not supported in this browser."); return; }
-
-    if (listening) {
-      recogRef.current?.stop();
-      setListening(false);
-      return;
-    }
-
+    if (listening) { recogRef.current?.stop(); setListening(false); return; }
     const recog = new SR();
-    recog.lang = "en-IN";
-    recog.interimResults = false;
-    recog.maxAlternatives = 1;
+    recog.lang = "en-IN"; recog.interimResults = false; recog.maxAlternatives = 1;
     recog.onresult = (e: SREvent) => { onResult(e.results[0][0].transcript); };
     recog.onend = () => setListening(false);
     recog.onerror = () => setListening(false);
-    recog.start();
-    recogRef.current = recog;
-    setListening(true);
+    recog.start(); recogRef.current = recog; setListening(true);
   }, [listening, onResult]);
-
   return { listening, toggle };
+}
+
+// ─── Streaming analysis hook ──────────────────────────────────────────────────
+interface CaseResult {
+  id: number; symptoms: string; subjective: string; objective: string;
+  assessment: string; plan: string; triageDecision: string; severity: string;
+  confidence: number; redFlags: string[]; summary: string;
+  patientId?: number | null; createdAt: string;
+}
+
+type StreamStatus = "idle" | "streaming" | "structuring" | "done" | "error";
+interface StreamState {
+  status: StreamStatus;
+  narrative: string;
+  record: CaseResult | null;
+  error?: string;
+}
+
+function useStreamAnalysis() {
+  const [state, setState] = useState<StreamState>({ status: "idle", narrative: "", record: null });
+  const queryClient = useQueryClient();
+
+  const analyze = useCallback(async (symptoms: string, patientId?: number | null) => {
+    setState({ status: "streaming", narrative: "", record: null });
+    try {
+      const response = await fetch("/api/medai/analyze-symptoms/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symptoms, patientId }),
+      });
+      if (!response.ok || !response.body) {
+        setState({ status: "error", narrative: "", record: null, error: "Request failed" });
+        return;
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          try {
+            const event = JSON.parse(line.slice(6)) as Record<string, unknown>;
+            if (event.type === "chunk") {
+              setState((s) => ({ ...s, narrative: s.narrative + (event.text as string) }));
+            } else if (event.type === "thinking") {
+              setState((s) => ({ ...s, status: "structuring" }));
+            } else if (event.type === "done") {
+              setState({ status: "done", narrative: "", record: event.record as CaseResult });
+              void queryClient.invalidateQueries();
+            } else if (event.type === "error") {
+              setState({ status: "error", narrative: "", record: null, error: event.message as string });
+            }
+          } catch { /* malformed chunk */ }
+        }
+      }
+    } catch {
+      setState({ status: "error", narrative: "", record: null, error: "Connection failed" });
+    }
+  }, [queryClient]);
+
+  const reset = () => setState({ status: "idle", narrative: "", record: null });
+  return { state, analyze, reset };
 }
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 export default function AnalyzePage() {
-  const [symptoms, setSymptoms] = useState("");
-  const [lang, setLang] = useState<Lang>("en");
-  const analyzeMutation = useAnalyzeSymptoms();
+  const [symptoms, setSymptoms]       = useState("");
+  const [vitalsString, setVitalsString] = useState("");
+  const [lang, setLang]               = useState<Lang>("en");
+  const { state, analyze, reset }     = useStreamAnalysis();
   const t = LANG[lang];
 
+  const isActive = state.status === "streaming" || state.status === "structuring";
+  const result   = state.status === "done" ? state.record : null;
+
   const handleAnalyze = (text?: string) => {
-    const input = text ?? symptoms;
-    if (!input.trim()) return;
+    const base = text ?? symptoms;
+    if (!base.trim()) return;
     if (text) setSymptoms(text);
-    analyzeMutation.mutate({ data: { symptoms: input } });
+    const fullInput = base + vitalsString;
+    reset();
+    void analyze(fullInput);
   };
 
   const { listening, toggle: toggleVoice } = useVoiceInput((text) => {
     setSymptoms((prev) => (prev ? prev + " " + text : text));
   });
 
-  const result = analyzeMutation.data;
-  const triageCfg = result ? (TRIAGE_CONFIG[result.triageDecision] ?? TRIAGE_CONFIG.routine_care) : null;
+  const triageCfg    = result ? (TRIAGE_CONFIG[result.triageDecision] ?? TRIAGE_CONFIG.routine_care) : null;
   const severityStyle = result ? (SEVERITY_STYLES[result.severity as keyof typeof SEVERITY_STYLES] ?? SEVERITY_STYLES.low) : null;
-  const isUrgent = result ? (result.triageDecision === "refer_immediately" || result.triageDecision === "urgent_care") : false;
-  const triageLabel = isUrgent ? t.refer : t.manage;
+  const isUrgent     = result ? (result.triageDecision === "refer_immediately" || result.triageDecision === "urgent_care") : false;
+  const triageLabel  = isUrgent ? t.refer : t.manage;
 
   const suspiciousFields = result
     ? SOAP_FIELDS.filter((f) => fieldHasInventedData(result[f.key] ?? "", symptoms))
     : [];
   const backendWarnings = result?.summary?.startsWith("VALIDATION:")
-    ? result.summary.replace("VALIDATION:", "").trim()
-    : null;
+    ? result.summary.replace("VALIDATION:", "").trim() : null;
   const hasWarnings = suspiciousFields.length > 0 || !!backendWarnings;
+
+  const ANALYSIS_STEPS = ["Reading case", "SOAP analysis", "Triage decision", "Red flags", "Saving"];
 
   return (
     <div className="p-6 max-w-5xl mx-auto w-full space-y-6">
@@ -353,7 +363,7 @@ export default function AnalyzePage() {
             <button
               key={demo.label}
               onClick={() => handleAnalyze(demo.text)}
-              disabled={analyzeMutation.isPending}
+              disabled={isActive}
               className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50"
             >
               <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${demo.tagStyle}`}>{demo.tag}</span>
@@ -379,15 +389,12 @@ export default function AnalyzePage() {
               value={symptoms}
               onChange={(e) => setSymptoms(e.target.value)}
             />
-            {/* Voice input button */}
             <button
               type="button"
               onClick={toggleVoice}
               title={listening ? "Stop recording" : "Voice input"}
               className={`absolute bottom-3 right-3 p-2 rounded-full transition-colors ${
-                listening
-                  ? "bg-red-100 text-red-600 animate-pulse"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+                listening ? "bg-red-100 text-red-600 animate-pulse" : "bg-muted text-muted-foreground hover:bg-muted/80"
               }`}
             >
               {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -398,29 +405,63 @@ export default function AnalyzePage() {
               <span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> Listening... speak now
             </p>
           )}
+
+          {/* Vitals panel */}
+          <VitalsPanel onChange={(str) => setVitalsString(str)} />
+
           <Button
             onClick={() => handleAnalyze()}
-            disabled={!symptoms.trim() || analyzeMutation.isPending}
+            disabled={!symptoms.trim() || isActive}
             className="w-full sm:w-auto"
           >
-            {analyzeMutation.isPending ? t.analyzingBtn : t.analyzeBtn}
+            {isActive ? t.analyzingBtn : t.analyzeBtn}
           </Button>
         </CardContent>
       </Card>
 
-      {/* Loading */}
-      {analyzeMutation.isPending && (
-        <Card className="bg-muted border-none">
-          <CardContent className="p-12 flex flex-col items-center justify-center text-muted-foreground">
-            <Stethoscope className="w-12 h-12 mb-4 animate-bounce text-primary/40" />
-            <p className="font-medium">Synthesizing clinical findings...</p>
-            <p className="text-sm mt-1">Running validation and SOAP analysis</p>
+      {/* ── Live Streaming Card ───────────────────────────────────────────── */}
+      {(state.status === "streaming" || state.status === "structuring") && (
+        <Card className="border-sky-200 bg-gradient-to-br from-sky-50 to-indigo-50 shadow-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm flex items-center gap-2.5 text-sky-800">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500" />
+              </span>
+              <Cpu className="w-4 h-4 text-sky-600" />
+              {state.status === "streaming" ? "AI Reading Patient Case..." : "Structuring clinical analysis..."}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {state.narrative && (
+              <div className="rounded-xl bg-white/70 border border-sky-100 px-4 py-3.5 shadow-sm">
+                <p className="text-sm text-sky-900 leading-relaxed font-medium whitespace-pre-wrap">
+                  {state.narrative}
+                  {state.status === "streaming" && (
+                    <span className="inline-block w-0.5 h-4 bg-sky-500 ml-0.5 animate-pulse align-middle" />
+                  )}
+                </p>
+              </div>
+            )}
+            {state.status === "structuring" && (
+              <div className="flex items-center gap-2 flex-wrap pt-1">
+                {ANALYSIS_STEPS.map((step, i) => (
+                  <span
+                    key={step}
+                    className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 text-[11px] font-semibold animate-pulse"
+                    style={{ animationDelay: `${i * 120}ms` }}
+                  >
+                    {step}
+                  </span>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
 
-      {/* Results */}
-      {result && !analyzeMutation.isPending && (
+      {/* ── Results ───────────────────────────────────────────────────────── */}
+      {result && state.status === "done" && (
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4">
 
           {/* High-risk pulse alert */}
@@ -467,7 +508,6 @@ export default function AnalyzePage() {
                       </span>
                     )}
                   </div>
-                  {/* Confidence bar in SOAP header */}
                   <div className="pt-2">
                     <ConfidenceBar value={result.confidence} lang={lang} />
                   </div>
@@ -478,9 +518,7 @@ export default function AnalyzePage() {
                     return (
                       <div
                         key={key}
-                        className={`rounded-md p-3 -mx-1 transition-colors ${
-                          isSuspicious ? "bg-amber-50 border border-amber-300" : ""
-                        }`}
+                        className={`rounded-md p-3 -mx-1 transition-colors ${isSuspicious ? "bg-amber-50 border border-amber-300" : ""}`}
                       >
                         <h3 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
                           {label}
@@ -497,7 +535,6 @@ export default function AnalyzePage() {
                 </CardContent>
               </Card>
 
-              {/* Explainable AI panel */}
               <WhyDecision
                 redFlags={result.redFlags ?? []}
                 severity={result.severity}
@@ -509,13 +546,10 @@ export default function AnalyzePage() {
 
             {/* Sidebar */}
             <div className="space-y-4">
-              {/* Triage decision */}
               {triageCfg && (
                 <Card className={`border-2 ${triageCfg.color}`}>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-xs text-muted-foreground uppercase tracking-wider">
-                      {t.triageDecision}
-                    </CardTitle>
+                    <CardTitle className="text-xs text-muted-foreground uppercase tracking-wider">{t.triageDecision}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <p className={`text-xl font-bold ${triageCfg.text}`}>{triageLabel}</p>
@@ -523,32 +557,25 @@ export default function AnalyzePage() {
                 </Card>
               )}
 
-              {/* Red flags */}
               {result.redFlags && result.redFlags.length > 0 ? (
                 <Card className="border-red-300">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm flex items-center gap-2 text-red-700">
-                      <AlertTriangle className="w-4 h-4" />
-                      {t.redFlags} ({result.redFlags.length})
+                      <AlertTriangle className="w-4 h-4" /> {t.redFlags} ({result.redFlags.length})
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ul className="list-disc pl-4 space-y-1.5 text-sm text-red-700 font-medium">
-                      {result.redFlags.map((flag: string, i: number) => (
-                        <li key={i}>{flag}</li>
-                      ))}
+                      {result.redFlags.map((flag: string, i: number) => <li key={i}>{flag}</li>)}
                     </ul>
                   </CardContent>
                 </Card>
               ) : (
                 <Card className="border-green-300 bg-green-50">
-                  <CardContent className="p-4 text-sm text-green-700 font-medium">
-                    {t.noRedFlags}
-                  </CardContent>
+                  <CardContent className="p-4 text-sm text-green-700 font-medium">{t.noRedFlags}</CardContent>
                 </Card>
               )}
 
-              {/* Referral PDF download — only when urgent */}
               {isUrgent && (
                 <Button
                   variant="destructive"
@@ -562,26 +589,22 @@ export default function AnalyzePage() {
                       redFlags: result.redFlags ?? [],
                       soap: {
                         subjective: result.subjective,
-                        objective: result.objective,
+                        objective:  result.objective,
                         assessment: result.assessment,
-                        plan: result.plan,
+                        plan:       result.plan,
                       },
                     })
                   }
                 >
-                  <Download className="w-4 h-4" />
-                  {t.downloadReferral}
+                  <Download className="w-4 h-4" /> {t.downloadReferral}
                 </Button>
               )}
 
-              {/* Confidence trend indicator */}
               <Card className="bg-muted/40 border-dashed">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <TrendingUp className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Analysis Quality
-                    </span>
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Analysis Quality</span>
                   </div>
                   <ConfidenceBar value={result.confidence} lang={lang} />
                 </CardContent>
@@ -589,6 +612,19 @@ export default function AnalyzePage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Error state */}
+      {state.status === "error" && (
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-6 flex items-center gap-3 text-red-700">
+            <AlertTriangle className="w-5 h-5 shrink-0" />
+            <div>
+              <p className="font-semibold">Analysis failed</p>
+              <p className="text-sm mt-0.5">{state.error ?? "Please try again."}</p>
+            </div>
+          </CardContent>
+        </Card>
       )}
     </div>
   );
