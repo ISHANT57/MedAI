@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useCheckPrescription } from "@workspace/api-client-react";
 import {
   Pill, ShieldCheck, ShieldAlert, AlertTriangle,
-  CheckCircle2, FlaskConical, Loader2,
+  CheckCircle2, FlaskConical, Loader2, ArrowRightLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -183,7 +183,7 @@ export default function PrescriptionPage() {
                 {result.warnings.length} Issue{result.warnings.length !== 1 ? "s" : ""} Found
               </h2>
               {result.warnings.map(
-                (w: { type: string; severity: string; message: string; description?: string; medicines?: string[] }, i: number) => {
+                (w: { type: string; severity: string; message: string; description?: string; medicines?: string[]; alternative?: string }, i: number) => {
                   const cfg = SEVERITY_STYLES[w.severity as keyof typeof SEVERITY_STYLES] ?? SEVERITY_STYLES.low;
                   return (
                     <Card key={i} className={`rounded-2xl shadow-sm hover:shadow-md transition-shadow ${cfg.card}`}>
@@ -209,6 +209,15 @@ export default function PrescriptionPage() {
                                 {m}
                               </span>
                             ))}
+                          </div>
+                        )}
+                        {w.alternative && (
+                          <div className="mt-3 flex items-start gap-2 rounded-lg border border-green-300 bg-green-50 px-3 py-2">
+                            <ArrowRightLeft className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-green-600" />
+                            <div>
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-green-600 mb-0.5">Safer Alternative</p>
+                              <p className="text-xs text-green-800 font-medium leading-snug">{w.alternative}</p>
+                            </div>
                           </div>
                         )}
                       </CardContent>

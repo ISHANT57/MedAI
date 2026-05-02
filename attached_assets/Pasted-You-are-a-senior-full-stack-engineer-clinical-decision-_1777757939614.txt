@@ -1,0 +1,293 @@
+You are a senior full-stack engineer + clinical decision support system architect.
+
+I already have a working MedAI web app with:
+- AI Case Builder (SOAP + triage)
+- Prescription Safety Checker
+- Patient Registry
+- History & Dashboard
+
+Your task is to UPGRADE, FIX BUGS, and MAKE IT HACKATHON-WINNING.
+
+⚠️ VERY IMPORTANT RULES:
+- Do NOT hallucinate medical facts
+- Do NOT assume missing data
+- Always show “based on input only”
+- Add validation before processing
+- Maintain clean modular code
+- Use scalable architecture
+
+--------------------------------------------------
+🔴 PART 1: CRITICAL BUG FIXES
+--------------------------------------------------
+
+1. INPUT VALIDATION (MANDATORY)
+- Reject invalid or nonsense input
+- Minimum 10 characters
+- Must contain at least 1 medical keyword (fever, pain, cough, etc.)
+
+Example:
+If invalid → show:
+"Invalid input. Please enter proper clinical symptoms."
+
+--------------------------------------------------
+
+2. CONFIDENCE SCORE FIX
+- Do NOT keep constant 90–100%
+- Calculate dynamically:
+
+Rules:
+- Missing vitals → -10
+- Vague symptoms → -20
+- Clear symptoms → +10
+- Red flags present → +5
+
+Return realistic range (60–95%)
+
+--------------------------------------------------
+
+3. REMOVE FAKE VALIDATION MESSAGE
+Replace:
+"Output validated — no invented data detected"
+
+With:
+"AI-generated clinical interpretation based on provided input"
+
+--------------------------------------------------
+
+4. SEVERITY ENGINE (RULE-BASED + AI HYBRID)
+
+Implement strict rules:
+
+HIGH RISK:
+- SpO2 < 92
+- Chest pain + sweating
+- Slurred speech + weakness
+- Severe breathlessness
+- Elderly + comorbidity + infection
+
+MEDIUM:
+- Fever > 3 days
+- Comorbidity without red flags
+
+LOW:
+- Mild fever < 2 days
+- No comorbidity
+
+Override AI output if rules trigger.
+
+--------------------------------------------------
+
+5. HISTORY DATA FIX
+- Do NOT store invalid inputs
+- Add validation before saving
+- Add flag: "invalid_case: true"
+
+--------------------------------------------------
+
+🟡 PART 2: UX + FUNCTIONAL IMPROVEMENTS
+--------------------------------------------------
+
+6. DASHBOARD ALERT LOGIC
+- Show RED only if critical cases > threshold
+- Else show YELLOW/INFO
+
+--------------------------------------------------
+
+7. "EXPLAIN DECISION" FEATURE
+
+Add button:
+"Why this decision?"
+
+Return:
+- Red flags detected
+- Risk reasoning
+- Key symptoms
+
+--------------------------------------------------
+
+8. PATIENT REGISTRY UPGRADE
+Add:
+- Search bar
+- Filter by condition (diabetes, cardiac)
+- Button: "Analyze case for this patient"
+
+--------------------------------------------------
+
+9. PRESCRIPTION CHECKER IMPROVEMENT
+
+Add:
+- Safer alternatives
+- Example:
+"Replace diclofenac with paracetamol"
+
+- Severity levels:
+  - High
+  - Moderate
+  - Low
+
+--------------------------------------------------
+
+10. CASE BUILDER INPUT UPGRADE
+
+Add structured optional inputs:
+- Age
+- Gender
+- Symptoms dropdown
+- Vitals section (SpO2, BP, temp)
+
+--------------------------------------------------
+
+11. HISTORY PAGE IMPROVEMENTS
+
+Add:
+- Filters (High / Medium / Low)
+- Sorting (latest first)
+- Expand full SOAP note
+- Search functionality
+
+--------------------------------------------------
+
+12. LOADING + AI THINKING STATE
+
+Add step UI:
+- "Analyzing symptoms..."
+- "Detecting red flags..."
+- "Generating SOAP..."
+
+--------------------------------------------------
+
+🟢 PART 3: ADVANCED FEATURES (HACKATHON LEVEL)
+--------------------------------------------------
+
+13. SMART RED FLAG ENGINE
+
+Rule examples:
+- SpO2 < 90 → emergency
+- Stroke signs → immediate referral
+
+--------------------------------------------------
+
+14. VOICE INPUT
+
+Add mic button:
+- Convert speech → text
+- Send to AI
+
+--------------------------------------------------
+
+15. MULTILINGUAL SUPPORT
+
+Support Hindi input:
+Example:
+"2 din se bukhar hai"
+
+--------------------------------------------------
+
+16. EMERGENCY ACTION PANEL
+
+If HIGH RISK:
+Show:
+- Call ambulance
+- Nearest hospital (mock or API)
+
+--------------------------------------------------
+
+17. CASE SIMILARITY ENGINE
+
+Show:
+"Similar past cases"
+(based on keywords)
+
+--------------------------------------------------
+
+18. DOCTOR MODE vs PATIENT MODE
+
+Doctor Mode:
+- Full SOAP
+
+Patient Mode:
+- Simplified explanation
+
+--------------------------------------------------
+
+19. EXPORT REPORT (PDF)
+
+Include:
+- Patient input
+- SOAP note
+- Triage decision
+- Red flags
+
+--------------------------------------------------
+
+20. FEEDBACK LOOP
+
+Add:
+"Was this correct? 👍 👎"
+
+Store feedback
+
+--------------------------------------------------
+
+🔵 PART 4: TECH ARCHITECTURE REQUIREMENTS
+--------------------------------------------------
+
+Frontend:
+- React + Tailwind
+- Modular components
+- State management clean
+
+Backend:
+- Node.js / Flask (existing)
+- API-based structure
+
+Database:
+- PostgreSQL or MongoDB
+- Tables:
+  - patients
+  - cases
+  - prescriptions
+  - feedback
+
+--------------------------------------------------
+
+🟣 PART 5: OUTPUT FORMAT (STRICT)
+
+Return JSON:
+{
+  severity: "low | medium | high",
+  confidence: number,
+  soap: {
+    subjective: "",
+    objective: "",
+    assessment: "",
+    plan: ""
+  },
+  triage: "",
+  red_flags: [],
+  reasoning: []
+}
+
+--------------------------------------------------
+
+🟠 PART 6: UI REQUIREMENTS
+
+- Clean medical dashboard
+- Color-coded risk:
+  - Green = low
+  - Yellow = medium
+  - Red = high
+- Responsive design
+- Professional look (hospital-grade)
+
+--------------------------------------------------
+
+FINAL GOAL:
+Make this app:
+- Clinically safe
+- Logically correct
+- Hackathon winning
+- Production ready
+
+DO NOT SKIP ANY STEP.
+Implement everything properly with clean code and structure.

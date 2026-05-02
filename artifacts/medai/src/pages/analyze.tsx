@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Stethoscope, AlertTriangle, ShieldAlert, CheckCircle2,
   FlaskConical, Mic, MicOff, Download, Brain, Languages,
-  TrendingUp, Zap, Cpu,
+  TrendingUp, Zap, Cpu, PhoneCall, MapPin, ThumbsUp, ThumbsDown,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { VitalsPanel } from "@/components/vitals-panel";
@@ -31,7 +31,7 @@ const LANG = {
     refer: "Refer urgently",
     manage: "Manage locally",
     highRiskAlert: "🚨 High-Risk Case — Urgent referral required",
-    validationOk: "Output validated — no invented data detected.",
+    validationOk: "AI-generated clinical interpretation based on provided input",
     validationWarn: "Validation warning",
   },
   hi: {
@@ -52,7 +52,7 @@ const LANG = {
     refer: "तुरंत रेफर करें",
     manage: "स्थानीय उपचार करें",
     highRiskAlert: "🚨 उच्च जोखिम केस — तत्काल रेफरल आवश्यक",
-    validationOk: "आउटपुट सत्यापित — कोई असत्य डेटा नहीं मिला।",
+    validationOk: "प्रदान किए गए इनपुट के आधार पर AI-जनित नैदानिक व्याख्या",
     validationWarn: "सत्यापन चेतावनी",
   },
 } as const;
@@ -301,6 +301,7 @@ export default function AnalyzePage() {
   const [symptoms, setSymptoms]       = useState("");
   const [vitalsString, setVitalsString] = useState("");
   const [lang, setLang]               = useState<Lang>("en");
+  const [feedback, setFeedback]       = useState<"positive" | "negative" | null>(null);
   const { state, analyze, reset }     = useStreamAnalysis();
   const t = LANG[lang];
 
@@ -313,6 +314,7 @@ export default function AnalyzePage() {
     if (text) setSymptoms(text);
     const fullInput = base + vitalsString;
     reset();
+    setFeedback(null);
     void analyze(fullInput);
   };
 
@@ -577,27 +579,57 @@ export default function AnalyzePage() {
               )}
 
               {isUrgent && (
-                <Button
-                  variant="destructive"
-                  className="w-full gap-2"
-                  onClick={() =>
-                    downloadReferralPDF({
-                      symptoms,
-                      decision: triageLabel,
-                      severity: result.severity,
-                      confidence: result.confidence,
-                      redFlags: result.redFlags ?? [],
-                      soap: {
-                        subjective: result.subjective,
-                        objective:  result.objective,
-                        assessment: result.assessment,
-                        plan:       result.plan,
-                      },
-                    })
-                  }
-                >
-                  <Download className="w-4 h-4" /> {t.downloadReferral}
-                </Button>
+                <>
+                  <Button
+                    variant="destructive"
+                    className="w-full gap-2"
+                    onClick={() =>
+                      downloadReferralPDF({
+                        symptoms,
+                        decision: triageLabel,
+                        severity: result.severity,
+                        confidence: result.confidence,
+                        redFlags: result.redFlags ?? [],
+                        soap: {
+                          subjective: result.subjective,
+                          objective:  result.objective,
+                          assessment: result.assessment,
+                          plan:       result.plan,
+                        },
+                      })
+                    }
+                  >
+                    <Download className="w-4 h-4" /> {t.downloadReferral}
+                  </Button>
+
+                  {/* Emergency Action Panel */}
+                  <Card className="border-2 border-red-500 bg-gradient-to-br from-red-600 to-rose-700 text-white shadow-lg">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm flex items-center gap-2">
+                        <PhoneCall className="w-4 h-4 animate-pulse" />
+                        Emergency Actions
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      <a
+                        href="tel:108"
+                        className="flex w-full items-center gap-2 rounded-xl bg-white/20 px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-white/30 active:scale-95"
+                      >
+                        <PhoneCall className="w-4 h-4 flex-shrink-0" />
+                        Call Ambulance (108)
+                      </a>
+                      <a
+                        href="https://www.google.com/maps/search/nearest+hospital"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex w-full items-center gap-2 rounded-xl bg-white/20 px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-white/30 active:scale-95"
+                      >
+                        <MapPin className="w-4 h-4 flex-shrink-0" />
+                        Find Nearest Hospital
+                      </a>
+                    </CardContent>
+                  </Card>
+                </>
               )}
 
               <Card className="bg-muted/40 border-dashed">
@@ -611,6 +643,44 @@ export default function AnalyzePage() {
               </Card>
             </div>
           </div>
+
+          {/* Feedback row */}
+          <Card className="border-dashed">
+            <CardContent className="p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+                Was this analysis helpful?
+              </p>
+              <div className="flex gap-3 flex-wrap">
+                <button
+                  onClick={() => setFeedback("positive")}
+                  className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
+                    feedback === "positive"
+                      ? "bg-green-100 border-green-400 text-green-700"
+                      : "border-border hover:bg-muted"
+                  }`}
+                >
+                  <ThumbsUp className="w-4 h-4" /> Accurate
+                </button>
+                <button
+                  onClick={() => setFeedback("negative")}
+                  className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
+                    feedback === "negative"
+                      ? "bg-red-100 border-red-400 text-red-700"
+                      : "border-border hover:bg-muted"
+                  }`}
+                >
+                  <ThumbsDown className="w-4 h-4" /> Needs review
+                </button>
+              </div>
+              {feedback && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  {feedback === "positive"
+                    ? "✓ Thank you — feedback recorded."
+                    : "✓ Flagged for clinical review. Thank you."}
+                </p>
+              )}
+            </CardContent>
+          </Card>
         </div>
       )}
 

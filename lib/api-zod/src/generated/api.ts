@@ -80,6 +80,7 @@ export const CheckPrescriptionResponse = zod.object({
       severity: zod.enum(["high", "medium", "low"]),
       message: zod.string(),
       medicines: zod.array(zod.string()),
+      alternative: zod.string().optional(),
     }),
   ),
   safe: zod.boolean(),

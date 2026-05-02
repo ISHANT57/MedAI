@@ -29,6 +29,7 @@ STRICT RULES:
 - No explanation outside JSON
 - Keep issues short and clinical
 - If no issues → return empty list []
+- For each issue, suggest a safer alternative where possible
 
 Output format:
 {
@@ -37,7 +38,8 @@ Output format:
     {
       "type": "",
       "severity": "low | medium | high",
-      "description": ""
+      "description": "",
+      "alternative": "Safer alternative drug or dose adjustment, or empty string if none"
     }
   ],
   "advice": "",
@@ -123,6 +125,7 @@ router.post("/medai/check-prescription", async (req, res): Promise<void> => {
         severity: string;
         description?: string;
         message?: string;
+        alternative?: string;
       }>)
     : Array.isArray(aiResult.warnings)
     ? (aiResult.warnings as Array<{
@@ -130,6 +133,7 @@ router.post("/medai/check-prescription", async (req, res): Promise<void> => {
         severity: string;
         description?: string;
         message?: string;
+        alternative?: string;
       }>)
     : [];
 
@@ -152,6 +156,7 @@ router.post("/medai/check-prescription", async (req, res): Promise<void> => {
       : "low",
     message: String(issue.description ?? issue.message ?? ""),
     medicines: [] as string[],
+    alternative: issue.alternative ? String(issue.alternative) : undefined,
   }));
 
   const isSafe =

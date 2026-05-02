@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useListPatients, useCreatePatient, useDeletePatient } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListPatientsQueryKey } from "@workspace/api-client-react";
-import { Users, Plus, Trash2, ChevronRight, Loader2, Droplets } from "lucide-react";
+import { Users, Plus, Trash2, ChevronRight, Loader2, Droplets, Search, Filter } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -135,6 +135,8 @@ function AddPatientDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 export default function PatientsPage() {
   const [addOpen, setAddOpen] = useState(false);
+  const [search, setSearch]           = useState("");
+  const [conditionFilter, setConditionFilter] = useState("");
   const queryClient = useQueryClient();
   const { data: patients = [], isLoading } = useListPatients();
   const deleteMutation = useDeletePatient({
@@ -144,6 +146,26 @@ export default function PatientsPage() {
       },
     },
   });
+
+  const allConditions = useMemo(() => {
+    const set = new Set<string>();
+    patients.forEach((p) => (p.conditions ?? []).forEach((c) => set.add(c)));
+    return Array.from(set).slice(0, 8);
+  }, [patients]);
+
+  const filteredPatients = useMemo(() => {
+    return patients.filter((p) => {
+      const q = search.toLowerCase();
+      const matchSearch = !q ||
+        p.name.toLowerCase().includes(q) ||
+        String(p.age).includes(q) ||
+        (p.conditions ?? []).some((c) => c.toLowerCase().includes(q)) ||
+        (p.allergies ?? []).some((a) => a.toLowerCase().includes(q));
+      const matchCondition = !conditionFilter ||
+        (p.conditions ?? []).some((c) => c.toLowerCase() === conditionFilter.toLowerCase());
+      return matchSearch && matchCondition;
+    });
+  }, [patients, search, conditionFilter]);
 
   return (
     <div className="p-6 max-w-5xl mx-auto w-full space-y-6">
@@ -181,8 +203,53 @@ export default function PatientsPage() {
           </CardContent>
         </Card>
       ) : (
+        <>
+          {/* Search + condition filter */}
+          <div className="space-y-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by name, age, condition, or allergy…"
+                className="pl-9 rounded-xl"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            {allConditions.length > 0 && (
+              <div className="flex items-center gap-2 flex-wrap">
+                <Filter className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                <button
+                  onClick={() => setConditionFilter("")}
+                  className={`rounded-full px-3 py-1 text-xs font-medium border transition-colors ${
+                    !conditionFilter
+                      ? "bg-foreground text-background border-foreground"
+                      : "bg-background text-muted-foreground border-muted hover:border-foreground/40"
+                  }`}
+                >
+                  All
+                </button>
+                {allConditions.map((cond) => (
+                  <button
+                    key={cond}
+                    onClick={() => setConditionFilter(conditionFilter === cond ? "" : cond)}
+                    className={`rounded-full px-3 py-1 text-xs font-medium border transition-colors ${
+                      conditionFilter === cond
+                        ? "bg-violet-100 text-violet-700 border-violet-400"
+                        : "bg-background text-muted-foreground border-muted hover:border-foreground/40"
+                    }`}
+                  >
+                    {cond}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {filteredPatients.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-8 text-center">No patients match the current filters.</p>
+          ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {patients.map((patient, idx) => {
+          {filteredPatients.map((patient, idx) => {
             const avatarGrad = AVATAR_COLORS[idx % AVATAR_COLORS.length];
             return (
               <Card
@@ -257,6 +324,8 @@ export default function PatientsPage() {
             );
           })}
         </div>
+          )}
+        </>
       )}
 
       <AddPatientDialog open={addOpen} onOpenChange={setAddOpen} />
