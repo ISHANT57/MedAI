@@ -81,10 +81,10 @@ const DEMO_CASES = [
 
 // ─── SOAP field definitions ───────────────────────────────────────────────────
 const SOAP_FIELDS = [
-  { key: "subjective" as const, label: "S — Subjective" },
-  { key: "objective"  as const, label: "O — Objective"  },
-  { key: "assessment" as const, label: "A — Assessment"  },
-  { key: "plan"       as const, label: "P — Plan"        },
+  { key: "subjective" as const, label: "S — Subjective", borderColor: "border-l-blue-400",  bg: "bg-blue-50/60",  labelColor: "text-blue-700"  },
+  { key: "objective"  as const, label: "O — Objective",  borderColor: "border-l-slate-400", bg: "bg-slate-50/60", labelColor: "text-slate-600" },
+  { key: "assessment" as const, label: "A — Assessment", borderColor: "border-l-amber-400", bg: "bg-amber-50/60", labelColor: "text-amber-700" },
+  { key: "plan"       as const, label: "P — Plan",       borderColor: "border-l-green-400", bg: "bg-green-50/60", labelColor: "text-green-700" },
 ];
 
 // ─── Hallucination detection ──────────────────────────────────────────────────
@@ -340,7 +340,7 @@ export default function AnalyzePage() {
     <div className="p-6 max-w-5xl mx-auto w-full space-y-6">
       <PageHeader
         icon={<Stethoscope />}
-        iconGradient="from-sky-400 to-cyan-600"
+        iconGradient="from-blue-500 to-blue-700"
         title={t.title}
         description={t.subtitle}
         badge={{ label: "AI Powered", color: "blue" }}
@@ -514,23 +514,23 @@ export default function AnalyzePage() {
                     <ConfidenceBar value={result.confidence} lang={lang} />
                   </div>
                 </CardHeader>
-                <CardContent className="pt-5 space-y-5">
-                  {SOAP_FIELDS.map(({ key, label }) => {
+                <CardContent className="pt-4 space-y-3">
+                  {SOAP_FIELDS.map(({ key, label, borderColor, bg, labelColor }) => {
                     const isSuspicious = suspiciousFields.some((f) => f.key === key);
                     return (
                       <div
                         key={key}
-                        className={`rounded-md p-3 -mx-1 transition-colors ${isSuspicious ? "bg-amber-50 border border-amber-300" : ""}`}
+                        className={`border-l-4 rounded-r-lg px-4 py-3 ${isSuspicious ? "border-l-amber-400 bg-amber-50 border border-amber-200" : `${borderColor} ${bg}`}`}
                       >
-                        <h3 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                        <h3 className={`font-bold text-[10px] uppercase tracking-widest mb-1.5 flex items-center gap-1.5 ${isSuspicious ? "text-amber-700" : labelColor}`}>
                           {label}
                           {isSuspicious && (
-                            <span className="inline-flex items-center gap-1 text-amber-600 normal-case tracking-normal font-medium text-[10px]">
+                            <span className="inline-flex items-center gap-1 normal-case tracking-normal font-medium text-[10px]">
                               <AlertTriangle className="w-3 h-3" /> possible invented data
                             </span>
                           )}
                         </h3>
-                        <p className="text-sm leading-relaxed">{result[key]}</p>
+                        <p className="text-sm leading-relaxed text-slate-700">{result[key]}</p>
                       </div>
                     );
                   })}
@@ -550,11 +550,14 @@ export default function AnalyzePage() {
             <div className="space-y-4">
               {triageCfg && (
                 <Card className={`border-2 ${triageCfg.color}`}>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-xs text-muted-foreground uppercase tracking-wider">{t.triageDecision}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className={`text-xl font-bold ${triageCfg.text}`}>{triageLabel}</p>
+                  <CardContent className="pt-5 pb-4 px-5">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">{t.triageDecision}</p>
+                    <p className={`text-2xl font-bold leading-tight ${triageCfg.text}`}>{triageLabel}</p>
+                    {severityStyle && (
+                      <span className={`inline-block mt-2 rounded-full px-2.5 py-0.5 text-xs font-semibold ${severityStyle.badge}`}>
+                        {severityStyle.label[lang]}
+                      </span>
+                    )}
                   </CardContent>
                 </Card>
               )}

@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { useListPatients, useCreatePatient, useDeletePatient } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListPatientsQueryKey } from "@workspace/api-client-react";
-import { Users, Plus, Trash2, ChevronRight, Loader2, Droplets, Search, Filter } from "lucide-react";
+import { Users, Plus, Trash2, ChevronRight, Loader2, Droplets, Search, Filter, Brain } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -234,7 +234,7 @@ export default function PatientsPage() {
                     onClick={() => setConditionFilter(conditionFilter === cond ? "" : cond)}
                     className={`rounded-full px-3 py-1 text-xs font-medium border transition-colors ${
                       conditionFilter === cond
-                        ? "bg-violet-100 text-violet-700 border-violet-400"
+                        ? "bg-blue-100 text-blue-700 border-blue-400"
                         : "bg-background text-muted-foreground border-muted hover:border-foreground/40"
                     }`}
                   >
@@ -301,24 +301,33 @@ export default function PatientsPage() {
                   {patient.conditions && patient.conditions.length > 0 && (
                     <div className="flex flex-wrap gap-1">
                       {patient.conditions.map((c, i) => (
-                        <Badge key={i} variant="secondary" className="text-xs rounded-lg">{c}</Badge>
+                        <Badge key={i} variant="secondary" className="text-xs rounded-md">{c}</Badge>
                       ))}
                     </div>
                   )}
                   {patient.allergies && patient.allergies.length > 0 && (
                     <div className="flex flex-wrap gap-1">
                       {patient.allergies.map((a, i) => (
-                        <Badge key={i} variant="outline" className="text-xs rounded-lg text-destructive border-destructive/40 bg-red-50">
+                        <Badge key={i} variant="outline" className="text-xs rounded-md text-destructive border-destructive/40 bg-red-50">
                           ⚠ {a}
                         </Badge>
                       ))}
                     </div>
                   )}
                   {patient.currentMedications && patient.currentMedications.length > 0 && (
-                    <p className="text-xs text-muted-foreground font-mono leading-relaxed">
+                    <p className="text-xs text-muted-foreground font-mono leading-relaxed line-clamp-1">
                       Rx: {patient.currentMedications.join(", ")}
                     </p>
                   )}
+                  {/* Analyze Case action */}
+                  <div className="pt-2 border-t border-border/40">
+                    <Link href={`/patients/${patient.id}`}>
+                      <button className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md px-2 py-1.5 transition-colors w-full">
+                        <Brain className="w-3.5 h-3.5" />
+                        Analyze Case
+                      </button>
+                    </Link>
+                  </div>
                 </CardContent>
               </Card>
             );

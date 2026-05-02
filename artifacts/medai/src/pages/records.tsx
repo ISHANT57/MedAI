@@ -71,15 +71,19 @@ function CaseCard({ record }: { record: {
   const sev    = SEV[record.severity] ?? SEV.low;
   const isUrgent = record.triageDecision === "refer_immediately" || record.triageDecision === "urgent_care";
 
+  const leftBorder = sev.dot === "bg-red-500"   ? "border-l-red-400"
+                   : sev.dot === "bg-amber-400"  ? "border-l-amber-400"
+                   : "border-l-green-400";
+
   return (
-    <Card className={`transition-shadow hover:shadow-md ${isUrgent ? "border-red-200" : ""}`}>
+    <Card className={`border-l-4 ${leftBorder} hover:shadow-md transition-all duration-200 bg-white`}>
       <CardContent className="p-0">
         {/* Header row */}
         <button
           className="w-full text-left p-4 flex items-start gap-3"
           onClick={() => setOpen((o) => !o)}
         >
-          <span className={`mt-1.5 w-2.5 h-2.5 rounded-full flex-shrink-0 ${sev.dot}`} />
+          <span className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${sev.dot}`} />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-foreground line-clamp-2 leading-snug">
               {record.symptoms}
@@ -107,14 +111,14 @@ function CaseCard({ record }: { record: {
 
         {/* Expanded details */}
         {open && (
-          <div className="px-4 pb-4 border-t pt-3 space-y-3 bg-muted/30">
+          <div className="px-4 pb-4 border-t pt-3 space-y-3 bg-slate-50/60">
             {record.summary && (
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Summary</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Summary</p>
                 <p className="text-sm text-foreground leading-relaxed">{record.summary}</p>
               </div>
             )}
-            <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center justify-between flex-wrap gap-2 pt-1 border-t border-border/40">
               <p className="text-xs text-muted-foreground">
                 Record #{record.id}{record.patientId ? ` · Patient #${record.patientId}` : ""}
               </p>
@@ -125,7 +129,7 @@ function CaseCard({ record }: { record: {
 
         {/* Footer date when collapsed */}
         {!open && (
-          <div className="px-4 pb-3 flex items-center justify-between">
+          <div className="px-4 pb-3">
             <p className="text-xs text-muted-foreground">#{record.id} · {formatDate(record.createdAt)}</p>
           </div>
         )}
@@ -144,7 +148,7 @@ function RxCard({ record }: { record: {
   const lines = record.prescription.split("\n").filter(Boolean);
 
   return (
-    <Card className={`transition-shadow hover:shadow-md ${!record.safe ? "border-red-200" : "border-green-200"}`}>
+    <Card className={`border-l-4 hover:shadow-md transition-all duration-200 bg-white ${!record.safe ? "border-l-red-400" : "border-l-green-400"}`}>
       <CardContent className="p-0">
         <button
           className="w-full text-left p-4 flex items-start gap-3"

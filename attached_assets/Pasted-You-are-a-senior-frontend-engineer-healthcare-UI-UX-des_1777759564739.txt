@@ -1,0 +1,216 @@
+You are a senior frontend engineer + healthcare UI/UX designer.
+
+Upgrade my existing MedAI web app UI to a **professional hospital-grade dashboard**.
+
+⚠️ STRICT REQUIREMENTS:
+- Clean, minimal, clinical design
+- No flashy colors, no clutter
+- Must look like real hospital software (Apollo, Practo, Epic style)
+- Focus on readability, trust, and clarity
+
+--------------------------------------------------
+🎯 1. GLOBAL DESIGN SYSTEM
+--------------------------------------------------
+
+Implement a consistent design system:
+
+COLOR PALETTE:
+- Primary: #0F172A (dark navy)
+- Secondary: #1E293B (slate)
+- Accent: #2563EB (medical blue)
+- Success: #16A34A (green)
+- Warning: #F59E0B (yellow)
+- Danger: #DC2626 (red)
+- Background: #F8FAFC (very light gray)
+- Cards: #FFFFFF (white)
+
+TYPOGRAPHY:
+- Font: Inter / Poppins
+- Headings: bold, clear
+- Body: medium weight, high readability
+
+SPACING:
+- Use consistent padding (p-4, p-6, p-8)
+- Avoid cramped UI
+
+--------------------------------------------------
+🧱 2. LAYOUT STRUCTURE
+--------------------------------------------------
+
+Sidebar:
+- Dark theme (navy background)
+- Active item highlighted
+- Icons + labels
+- Smooth hover effects
+
+Top Navbar:
+- Clean header
+- Actions: Analyze Case / Check Prescription / Add Patient
+- Right side: profile / language toggle
+
+Main Content:
+- Use card-based layout
+- Rounded corners (rounded-2xl)
+- Soft shadows (shadow-md)
+
+--------------------------------------------------
+📊 3. DASHBOARD IMPROVEMENTS
+--------------------------------------------------
+
+Make dashboard look like real analytics panel:
+
+- Use metric cards:
+  - Patients
+  - Cases
+  - High Risk
+  - Alerts
+  - Confidence
+
+Each card:
+- Icon
+- Title
+- Big number
+- Subtext
+
+Add:
+- Line chart (cases over time)
+- Pie chart (severity distribution)
+- Heatmap (outbreak tracker)
+
+Use chart library (Recharts or Chart.js)
+
+--------------------------------------------------
+🚨 4. ALERT DESIGN
+--------------------------------------------------
+
+Top alert banner:
+- Only show RED if critical
+- Otherwise use soft yellow/blue
+
+Style:
+- Rounded
+- Icon + message
+- Not too aggressive
+
+--------------------------------------------------
+🧠 5. AI CASE BUILDER UI
+--------------------------------------------------
+
+Improve input section:
+
+- Large textarea with placeholder
+- Add:
+  - 🎤 Voice input button
+  - Structured fields (collapsible)
+
+SOAP Output Card:
+- Clean sections:
+  S / O / A / P clearly separated
+- Add confidence progress bar
+- Color-coded severity badge
+
+Triage Panel:
+- Large card on right
+- Green / Yellow / Red based on severity
+
+--------------------------------------------------
+💊 6. PRESCRIPTION CHECKER UI
+--------------------------------------------------
+
+Make it clearer:
+
+- Input box with placeholder examples
+- Results section:
+
+If safe:
+→ Green card
+
+If issue:
+→ Red card with:
+  - Issue type
+  - Severity badge
+  - Explanation
+  - Suggested alternative
+
+--------------------------------------------------
+👤 7. PATIENT REGISTRY UI
+--------------------------------------------------
+
+Upgrade patient cards:
+
+Each card:
+- Avatar initials
+- Name + age + gender
+- Tags (diabetes, asthma)
+- Allergies (red badges)
+- Medications
+
+Add:
+- Search bar
+- Filter chips
+- "Analyze case" button
+
+--------------------------------------------------
+📜 8. HISTORY PAGE UI
+--------------------------------------------------
+
+Make it timeline style:
+
+Each entry:
+- Left colored dot (severity)
+- Summary text
+- Confidence bar
+- Timestamp
+
+Add:
+- Filter tabs (All / High / Medium / Low)
+- Expandable details
+
+--------------------------------------------------
+⚡ 9. MICRO-INTERACTIONS
+--------------------------------------------------
+
+Add smooth UX:
+
+- Button hover effects
+- Card hover lift (scale + shadow)
+- Loading animations:
+  - "Analyzing..."
+  - Skeleton loaders
+
+--------------------------------------------------
+🎯 10. PROFESSIONAL TOUCHES
+--------------------------------------------------
+
+- Add subtle gradients (very light)
+- Use icons (Lucide / Heroicons)
+- Keep whitespace balanced
+- Avoid overcrowding
+
+--------------------------------------------------
+📱 11. RESPONSIVENESS
+--------------------------------------------------
+
+- Mobile friendly
+- Sidebar collapsible
+- Cards stack properly
+
+--------------------------------------------------
+🧩 12. FINAL GOAL
+
+Make UI look like:
+- Real hospital dashboard
+- Trusted medical software
+- Clean, modern, minimal
+
+DO NOT:
+- Use bright flashy colors
+- Overdesign
+- Add unnecessary animations
+
+Focus on:
+✔ Clarity  
+✔ Trust  
+✔ Professionalism  
+
+Implement all components cleanly using React + Tailwind.
