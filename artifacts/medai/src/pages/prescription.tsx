@@ -1,21 +1,21 @@
 import { useState } from "react";
 import { useCheckPrescription } from "@workspace/api-client-react";
-import { Pill, ShieldCheck, ShieldAlert, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Pill, ShieldCheck, ShieldAlert, AlertTriangle, CheckCircle2, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 
-const SEVERITY_CONFIG = {
-  high:   { card: "bg-destructive/10 border-destructive text-destructive", badge: "destructive" as const },
-  medium: { card: "bg-warning/10 border-warning/60 text-warning-foreground", badge: "secondary" as const },
-  low:    { card: "bg-muted border-border text-muted-foreground", badge: "outline" as const },
+// ─── Severity → explicit color classes ───────────────────────────────────────
+const SEVERITY_STYLES = {
+  high:   { card: "bg-red-50 border-red-400",     text: "text-red-700",     badge: "bg-red-100 text-red-700 border border-red-300"     },
+  medium: { card: "bg-amber-50 border-amber-400",  text: "text-amber-700",   badge: "bg-amber-100 text-amber-700 border border-amber-300" },
+  low:    { card: "bg-green-50 border-green-300",  text: "text-green-700",   badge: "bg-green-100 text-green-700 border border-green-300" },
 };
 
-const OVERALL_SEVERITY_BADGE: Record<string, { label: string; variant: "destructive" | "secondary" | "outline" }> = {
-  high:   { label: "High Risk",   variant: "destructive" },
-  medium: { label: "Medium Risk", variant: "secondary" },
-  low:    { label: "Low Risk",    variant: "outline" },
+const OVERALL_SEVERITY_STYLES = {
+  high:   { label: "High Risk",   style: "bg-red-100 text-red-700 border border-red-300"       },
+  medium: { label: "Medium Risk", style: "bg-amber-100 text-amber-700 border border-amber-300" },
+  low:    { label: "Low Risk",    style: "bg-green-100 text-green-700 border border-green-300"  },
 };
 
 const TYPE_LABELS: Record<string, string> = {
@@ -26,17 +26,49 @@ const TYPE_LABELS: Record<string, string> = {
   general:          "General Warning",
 };
 
+// ─── One-click demo cases ─────────────────────────────────────────────────────
+const DEMO_CASES = [
+  {
+    label: "Safe List",
+    tag: "safe",
+    tagStyle: "bg-green-100 text-green-700",
+    text: "Metformin 500mg BD\nAmlodipine 5mg OD\nOmeprazole 20mg OD",
+  },
+  {
+    label: "Aspirin + Warfarin",
+    tag: "high risk",
+    tagStyle: "bg-red-100 text-red-700",
+    text: "Aspirin 75mg OD\nWarfarin 5mg OD\nAtorvastatin 20mg OD",
+  },
+  {
+    label: "Duplicate NSAIDs",
+    tag: "duplicate",
+    tagStyle: "bg-amber-100 text-amber-700",
+    text: "Ibuprofen 400mg TDS\nDiclofenac 50mg BD\nParacetamol 1g QID",
+  },
+  {
+    label: "Overdose Risk",
+    tag: "overdose",
+    tagStyle: "bg-red-100 text-red-700",
+    text: "Paracetamol 1g QID\nCo-codamol 30/500 QID\nNight Nurse (paracetamol 1g) OD",
+  },
+];
+
 export default function PrescriptionPage() {
   const [prescription, setPrescription] = useState("");
   const checkMutation = useCheckPrescription();
 
-  const handleCheck = () => {
-    if (!prescription.trim()) return;
-    checkMutation.mutate({ data: { prescription } });
+  const handleCheck = (text?: string) => {
+    const input = text ?? prescription;
+    if (!input.trim()) return;
+    if (text) setPrescription(text);
+    checkMutation.mutate({ data: { prescription: input } });
   };
 
   const result = checkMutation.data;
-  const overallSeverity = result ? (OVERALL_SEVERITY_BADGE[result.severity] ?? OVERALL_SEVERITY_BADGE.low) : null;
+  const overallSev = result
+    ? (OVERALL_SEVERITY_STYLES[result.severity as keyof typeof OVERALL_SEVERITY_STYLES] ?? OVERALL_SEVERITY_STYLES.low)
+    : null;
 
   return (
     <div className="p-8 max-w-4xl mx-auto w-full space-y-6">
@@ -48,6 +80,28 @@ export default function PrescriptionPage() {
         <p className="text-muted-foreground mt-2">
           Detect duplicate ingredients, overdose risks, drug interactions, and contraindications before prescribing.
         </p>
+      </div>
+
+      {/* Demo cases */}
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+          <FlaskConical className="w-3.5 h-3.5" /> Demo cases — click to load
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {DEMO_CASES.map((demo) => (
+            <button
+              key={demo.label}
+              onClick={() => handleCheck(demo.text)}
+              disabled={checkMutation.isPending}
+              className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50"
+            >
+              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${demo.tagStyle}`}>
+                {demo.tag}
+              </span>
+              {demo.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <Card>
@@ -65,7 +119,7 @@ export default function PrescriptionPage() {
             onChange={(e) => setPrescription(e.target.value)}
           />
           <Button
-            onClick={handleCheck}
+            onClick={() => handleCheck()}
             disabled={!prescription.trim() || checkMutation.isPending}
             className="w-full sm:w-auto"
           >
@@ -87,19 +141,21 @@ export default function PrescriptionPage() {
       {result && !checkMutation.isPending && (
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4">
           {/* Overall verdict */}
-          <Card className={result.safe ? "border-green-400 bg-green-50" : "border-destructive bg-destructive/5"}>
+          <Card className={`border-2 ${result.safe ? "border-green-400 bg-green-50" : "border-red-400 bg-red-50"}`}>
             <CardContent className="p-5 flex items-start gap-4">
               {result.safe
                 ? <ShieldCheck className="w-10 h-10 text-green-600 flex-shrink-0 mt-0.5" />
-                : <ShieldAlert className="w-10 h-10 text-destructive flex-shrink-0 mt-0.5" />
+                : <ShieldAlert className="w-10 h-10 text-red-600 flex-shrink-0 mt-0.5" />
               }
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <p className={`text-lg font-bold ${result.safe ? "text-green-700" : "text-destructive"}`}>
+                  <p className={`text-lg font-bold ${result.safe ? "text-green-700" : "text-red-700"}`}>
                     {result.safe ? "Prescription Appears Safe" : "Safety Issues Detected"}
                   </p>
-                  {overallSeverity && (
-                    <Badge variant={overallSeverity.variant}>{overallSeverity.label}</Badge>
+                  {overallSev && (
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${overallSev.style}`}>
+                      {overallSev.label}
+                    </span>
                   )}
                 </div>
                 <p className="text-sm mt-1 text-muted-foreground">{result.adviceSummary}</p>
@@ -115,22 +171,22 @@ export default function PrescriptionPage() {
               </h2>
               {result.warnings.map(
                 (w: { type: string; severity: string; message: string; medicines: string[] }, i: number) => {
-                  const cfg = SEVERITY_CONFIG[w.severity as keyof typeof SEVERITY_CONFIG] ?? SEVERITY_CONFIG.low;
+                  const cfg = SEVERITY_STYLES[w.severity as keyof typeof SEVERITY_STYLES] ?? SEVERITY_STYLES.low;
                   return (
                     <Card key={i} className={`border ${cfg.card}`}>
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between gap-4 flex-wrap">
-                          <div className="flex items-center gap-2">
+                          <div className={`flex items-center gap-2 ${cfg.text}`}>
                             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                             <span className="font-semibold text-sm">
                               {TYPE_LABELS[w.type] ?? w.type}
                             </span>
                           </div>
-                          <Badge variant={cfg.badge} className="capitalize">
+                          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${cfg.badge}`}>
                             {w.severity} severity
-                          </Badge>
+                          </span>
                         </div>
-                        <p className="text-sm mt-2 leading-snug">{w.message}</p>
+                        <p className={`text-sm mt-2 leading-snug ${cfg.text}`}>{w.message}</p>
                         {w.medicines && w.medicines.length > 0 && (
                           <div className="mt-3 flex flex-wrap gap-2">
                             {w.medicines.map((m: string, mi: number) => (

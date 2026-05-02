@@ -1,36 +1,60 @@
 import { useState } from "react";
 import { useAnalyzeSymptoms } from "@workspace/api-client-react";
-import { Stethoscope, AlertTriangle, ShieldAlert, CheckCircle2 } from "lucide-react";
+import { Stethoscope, AlertTriangle, ShieldAlert, CheckCircle2, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+
+// ─── Severity → explicit color classes ───────────────────────────────────────
+const SEVERITY_STYLES = {
+  high:   { badge: "bg-red-100 text-red-700 border border-red-300 font-semibold",   label: "High Risk"   },
+  medium: { badge: "bg-amber-100 text-amber-700 border border-amber-300 font-semibold", label: "Medium Risk" },
+  low:    { badge: "bg-green-100 text-green-700 border border-green-300 font-semibold", label: "Low Risk"    },
+};
 
 const TRIAGE_CONFIG: Record<string, { label: string; color: string; text: string }> = {
-  refer_immediately: { label: "Refer urgently",  color: "border-destructive bg-destructive/5", text: "text-destructive" },
-  urgent_care:       { label: "Refer urgently",  color: "border-destructive bg-destructive/5", text: "text-destructive" },
-  routine_care:      { label: "Manage locally",  color: "border-green-400 bg-green-50",        text: "text-green-700" },
-  self_care:         { label: "Manage locally",  color: "border-green-400 bg-green-50",        text: "text-green-700" },
+  refer_immediately: { label: "Refer urgently", color: "border-red-400 bg-red-50",     text: "text-red-700"   },
+  urgent_care:       { label: "Refer urgently", color: "border-red-400 bg-red-50",     text: "text-red-700"   },
+  routine_care:      { label: "Manage locally", color: "border-green-400 bg-green-50", text: "text-green-700" },
+  self_care:         { label: "Manage locally", color: "border-green-400 bg-green-50", text: "text-green-700" },
 };
 
-const SEVERITY_BADGE: Record<string, { label: string; variant: "destructive" | "secondary" | "outline" }> = {
-  high:   { label: "High Risk",   variant: "destructive" },
-  medium: { label: "Medium Risk", variant: "secondary" },
-  low:    { label: "Low Risk",    variant: "outline" },
-};
+// ─── One-click demo cases ─────────────────────────────────────────────────────
+const DEMO_CASES = [
+  {
+    label: "Viral Fever",
+    tag: "low",
+    tagStyle: "bg-green-100 text-green-700",
+    text: "25-year-old female. Mild fever for 1 day. No cough, no difficulty breathing, no vomiting. Eating and drinking normally.",
+  },
+  {
+    label: "Chest Pain",
+    tag: "urgent",
+    tagStyle: "bg-red-100 text-red-700",
+    text: "52-year-old male. Severe central chest pain for 2 hours, radiating to left arm. Diaphoretic and nauseated. Known hypertensive.",
+  },
+  {
+    label: "Child Dehydration",
+    tag: "urgent",
+    tagStyle: "bg-red-100 text-red-700",
+    text: "3-year-old child. Vomiting and diarrhea for 2 days. Lethargic, sunken eyes, no tears when crying, skin pinch very slow to return.",
+  },
+  {
+    label: "Mild URTI",
+    tag: "low",
+    tagStyle: "bg-green-100 text-green-700",
+    text: "30-year-old male. Runny nose and mild sore throat for 2 days. No fever. No difficulty breathing. No known allergies.",
+  },
+];
 
-// Extract numbers from a string
+// ─── Hallucination detection ──────────────────────────────────────────────────
 function extractNumbers(text: string): Set<string> {
   return new Set((text.match(/\d+(?:\.\d+)?/g) ?? []).map((n) => parseFloat(n).toString()));
 }
-
-// Returns true if the field contains numbers that were NOT in the original input
 function fieldHasInventedData(fieldText: string, inputText: string): boolean {
-  const inputNumbers = extractNumbers(inputText);
-  const fieldNumbers = extractNumbers(fieldText);
-  if (fieldNumbers.size === 0) return false;
-  for (const num of fieldNumbers) {
-    if (!inputNumbers.has(num)) return true;
+  const inputNums = extractNumbers(inputText);
+  for (const num of extractNumbers(fieldText)) {
+    if (!inputNums.has(num)) return true;
   }
   return false;
 }
@@ -46,24 +70,22 @@ export default function AnalyzePage() {
   const [symptoms, setSymptoms] = useState("");
   const analyzeMutation = useAnalyzeSymptoms();
 
-  const handleAnalyze = () => {
-    if (!symptoms.trim()) return;
-    analyzeMutation.mutate({ data: { symptoms } });
+  const handleAnalyze = (text?: string) => {
+    const input = text ?? symptoms;
+    if (!input.trim()) return;
+    if (text) setSymptoms(text);
+    analyzeMutation.mutate({ data: { symptoms: input } });
   };
 
   const result = analyzeMutation.data;
   const triageCfg = result ? (TRIAGE_CONFIG[result.triageDecision] ?? TRIAGE_CONFIG.routine_care) : null;
-  const severityCfg = result ? (SEVERITY_BADGE[result.severity] ?? SEVERITY_BADGE.low) : null;
+  const severityStyle = result ? (SEVERITY_STYLES[result.severity as keyof typeof SEVERITY_STYLES] ?? SEVERITY_STYLES.low) : null;
 
-  // Hallucination warnings: fields that contain numbers not present in the input
   const suspiciousFields = result
     ? SOAP_FIELDS.filter((f) => fieldHasInventedData(result[f.key] ?? "", symptoms))
     : [];
-
-  // Backend may also log validation warnings in the summary field
   const backendWarnings =
     result?.summary?.startsWith("VALIDATION:") ? result.summary.replace("VALIDATION:", "").trim() : null;
-
   const hasWarnings = suspiciousFields.length > 0 || !!backendWarnings;
 
   return (
@@ -76,6 +98,28 @@ export default function AnalyzePage() {
         <p className="text-muted-foreground mt-2">
           Generate structured clinical SOAP notes and triage decisions from free-text symptoms.
         </p>
+      </div>
+
+      {/* Demo cases */}
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+          <FlaskConical className="w-3.5 h-3.5" /> Demo cases — click to load
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {DEMO_CASES.map((demo) => (
+            <button
+              key={demo.label}
+              onClick={() => handleAnalyze(demo.text)}
+              disabled={analyzeMutation.isPending}
+              className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50"
+            >
+              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${demo.tagStyle}`}>
+                {demo.tag}
+              </span>
+              {demo.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <Card>
@@ -93,7 +137,7 @@ export default function AnalyzePage() {
             onChange={(e) => setSymptoms(e.target.value)}
           />
           <Button
-            onClick={handleAnalyze}
+            onClick={() => handleAnalyze()}
             disabled={!symptoms.trim() || analyzeMutation.isPending}
             className="w-full sm:w-auto"
           >
@@ -115,7 +159,7 @@ export default function AnalyzePage() {
       {result && !analyzeMutation.isPending && (
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4">
 
-          {/* Hallucination / validation warning banner */}
+          {/* Validation banner */}
           {hasWarnings ? (
             <div className="flex items-start gap-3 rounded-lg border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0 text-amber-600" />
@@ -123,7 +167,7 @@ export default function AnalyzePage() {
                 <p className="font-semibold">Validation warning</p>
                 <p className="mt-0.5">
                   {suspiciousFields.length > 0
-                    ? `The ${suspiciousFields.map((f) => f.label).join(", ")} field${suspiciousFields.length > 1 ? "s" : ""} may contain values not present in the original input. Review before use.`
+                    ? `${suspiciousFields.map((f) => f.label).join(", ")} may contain values not present in the original input. Review before use.`
                     : backendWarnings}
                 </p>
               </div>
@@ -137,36 +181,36 @@ export default function AnalyzePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* SOAP Note */}
-            <div className="md:col-span-2 space-y-4">
+            <div className="md:col-span-2">
               <Card>
                 <CardHeader className="pb-3 border-b">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <CardTitle>SOAP Note</CardTitle>
                     <div className="flex items-center gap-2">
-                      {severityCfg && (
-                        <Badge variant={severityCfg.variant}>{severityCfg.label}</Badge>
+                      {severityStyle && (
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs ${severityStyle.badge}`}>
+                          {severityStyle.label}
+                        </span>
                       )}
-                      <Badge variant="outline" className="font-mono text-xs">
+                      <span className="rounded-full px-2.5 py-0.5 text-xs bg-muted text-muted-foreground border font-mono">
                         Confidence: {result.confidence}
-                      </Badge>
+                      </span>
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent className="pt-6 space-y-5">
                   {SOAP_FIELDS.map(({ key, label }) => {
-                    const isSupicious = suspiciousFields.some((f) => f.key === key);
+                    const isSuspicious = suspiciousFields.some((f) => f.key === key);
                     return (
                       <div
                         key={key}
                         className={`rounded-md p-3 -mx-1 transition-colors ${
-                          isSupicious
-                            ? "bg-amber-50 border border-amber-300"
-                            : "bg-transparent"
+                          isSuspicious ? "bg-amber-50 border border-amber-300" : ""
                         }`}
                       >
                         <h3 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
                           {label}
-                          {isSupicious && (
+                          {isSuspicious && (
                             <span className="inline-flex items-center gap-1 text-amber-600 normal-case tracking-normal font-medium text-[10px]">
                               <AlertTriangle className="w-3 h-3" /> possible invented data
                             </span>
@@ -196,15 +240,15 @@ export default function AnalyzePage() {
               )}
 
               {result.redFlags && result.redFlags.length > 0 ? (
-                <Card className="border-destructive/50">
+                <Card className="border-red-300">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm flex items-center gap-2 text-destructive">
+                    <CardTitle className="text-sm flex items-center gap-2 text-red-700">
                       <AlertTriangle className="w-4 h-4" />
                       Red Flags ({result.redFlags.length})
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ul className="list-disc pl-4 space-y-1.5 text-sm text-destructive font-medium">
+                    <ul className="list-disc pl-4 space-y-1.5 text-sm text-red-700 font-medium">
                       {result.redFlags.map((flag: string, i: number) => (
                         <li key={i}>{flag}</li>
                       ))}

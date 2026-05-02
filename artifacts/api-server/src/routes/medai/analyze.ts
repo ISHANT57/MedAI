@@ -30,6 +30,39 @@ function cap(text: string, maxWords = 15): string {
   return words.length <= maxWords ? String(text).trim() : words.slice(0, maxWords).join(" ") + "…";
 }
 
+// ─── Strict JSON field validation ────────────────────────────────────────────
+const VALID_DECISIONS = new Set(["Manage locally", "Refer urgently"]);
+
+interface ValidationResult {
+  valid: boolean;
+  issues: string[];
+}
+
+function validateAIOutput(raw: Record<string, unknown>): ValidationResult {
+  const issues: string[] = [];
+
+  for (const field of ["S", "O", "A", "P"] as const) {
+    if (typeof raw[field] !== "string" || String(raw[field]).trim() === "") {
+      issues.push(`Missing or empty field: ${field}`);
+    }
+  }
+
+  const decision = raw.decision;
+  if (typeof decision !== "string" || !VALID_DECISIONS.has(decision.trim())) {
+    issues.push(`Invalid decision: "${String(decision)}" — must be "Manage locally" or "Refer urgently"`);
+  }
+
+  const conf = raw.confidence;
+  const confNum = typeof conf === "number" ? conf : parseFloat(String(conf ?? ""));
+  if (isNaN(confNum) || confNum < 0 || confNum > 100) {
+    issues.push(`Invalid confidence: "${String(conf)}" — must be integer 0–100`);
+  } else if (!Number.isInteger(confNum)) {
+    issues.push(`Non-integer confidence: ${confNum} — will be rounded`);
+  }
+
+  return { valid: issues.length === 0, issues };
+}
+
 // ─── Hallucination detection ─────────────────────────────────────────────────
 // Extract all numeric tokens from a string
 function extractNumbers(text: string): Set<string> {
@@ -163,6 +196,12 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
     // ─── Layer 3: Final Defense ───────────────────────────────────────────
     req.log.error({ err }, "AI SOAP analysis failed");
     aiResult = {};
+  }
+
+  // ─── Layer 3b: Strict JSON field validation ───────────────────────────────
+  const structureCheck = validateAIOutput(aiResult);
+  if (!structureCheck.valid) {
+    req.log.warn({ issues: structureCheck.issues }, "AI output failed field validation");
   }
 
   // ─── Layer 4: Hallucination Detection ────────────────────────────────────
