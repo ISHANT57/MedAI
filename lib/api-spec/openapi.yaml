@@ -260,6 +260,10 @@ components:
             type: string
         summary:
           type: string
+        severity:
+          type: string
+          enum: [low, medium, high]
+          description: Overall case severity
         createdAt:
           type: string
           format: date-time
@@ -273,6 +277,7 @@ components:
         - confidence
         - redFlags
         - summary
+        - severity
         - createdAt
 
     CheckPrescriptionBody:
@@ -300,6 +305,10 @@ components:
           type: boolean
         adviceSummary:
           type: string
+        severity:
+          type: string
+          enum: [low, medium, high]
+          description: Overall prescription risk severity
         createdAt:
           type: string
           format: date-time
@@ -308,6 +317,7 @@ components:
         - warnings
         - safe
         - adviceSummary
+        - severity
         - createdAt
 
     PrescriptionWarning:
@@ -419,6 +429,10 @@ components:
           type: integer
         summary:
           type: string
+        severity:
+          type: string
+          enum: [low, medium, high]
+          description: Overall case severity
         createdAt:
           type: string
           format: date-time
@@ -429,6 +443,7 @@ components:
         - confidence
         - redFlagsCount
         - summary
+        - severity
         - createdAt
 
     PrescriptionRecord:

@@ -7,17 +7,23 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 
 const SEVERITY_CONFIG = {
-  high: { color: "bg-destructive/10 border-destructive text-destructive", badge: "destructive" as const },
-  medium: { color: "bg-warning/10 border-warning/60 text-warning-foreground", badge: "secondary" as const },
-  low: { color: "bg-muted border-border text-muted-foreground", badge: "outline" as const },
+  high:   { card: "bg-destructive/10 border-destructive text-destructive", badge: "destructive" as const },
+  medium: { card: "bg-warning/10 border-warning/60 text-warning-foreground", badge: "secondary" as const },
+  low:    { card: "bg-muted border-border text-muted-foreground", badge: "outline" as const },
+};
+
+const OVERALL_SEVERITY_BADGE: Record<string, { label: string; variant: "destructive" | "secondary" | "outline" }> = {
+  high:   { label: "High Risk",   variant: "destructive" },
+  medium: { label: "Medium Risk", variant: "secondary" },
+  low:    { label: "Low Risk",    variant: "outline" },
 };
 
 const TYPE_LABELS: Record<string, string> = {
-  duplicate: "Duplicate Ingredient",
-  overdose: "Overdose Risk",
-  interaction: "Drug Interaction",
+  duplicate:        "Duplicate Ingredient",
+  overdose:         "Overdose Risk",
+  interaction:      "Drug Interaction",
   contraindication: "Contraindication",
-  general: "General Warning",
+  general:          "General Warning",
 };
 
 export default function PrescriptionPage() {
@@ -28,6 +34,9 @@ export default function PrescriptionPage() {
     if (!prescription.trim()) return;
     checkMutation.mutate({ data: { prescription } });
   };
+
+  const result = checkMutation.data;
+  const overallSeverity = result ? (OVERALL_SEVERITY_BADGE[result.severity] ?? OVERALL_SEVERITY_BADGE.low) : null;
 
   return (
     <div className="p-8 max-w-4xl mx-auto w-full space-y-6">
@@ -45,7 +54,7 @@ export default function PrescriptionPage() {
         <CardHeader>
           <CardTitle>Medication List</CardTitle>
           <CardDescription>
-            Enter all medications, including doses and frequencies. One per line for best results.
+            Enter all medications with doses and frequencies. One per line for best results.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -66,58 +75,49 @@ export default function PrescriptionPage() {
       </Card>
 
       {checkMutation.isPending && (
-        <Card className="animate-pulse bg-muted border-none">
+        <Card className="bg-muted border-none">
           <CardContent className="p-12 flex flex-col items-center justify-center text-muted-foreground">
-            <Pill className="w-12 h-12 mb-4 animate-bounce" />
-            <p>Scanning medications for interactions and risks...</p>
+            <Pill className="w-12 h-12 mb-4 animate-bounce text-primary/40" />
+            <p className="font-medium">Scanning medications for interactions and risks...</p>
+            <p className="text-sm mt-1">Running validation and safety analysis</p>
           </CardContent>
         </Card>
       )}
 
-      {checkMutation.data && !checkMutation.isPending && (
+      {result && !checkMutation.isPending && (
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4">
-          <Card
-            className={
-              checkMutation.data.safe
-                ? "border-green-400 bg-green-50"
-                : "border-destructive bg-destructive/5"
-            }
-          >
-            <CardContent className="p-6 flex items-start gap-4">
-              {checkMutation.data.safe ? (
-                <ShieldCheck className="w-10 h-10 text-green-600 flex-shrink-0 mt-0.5" />
-              ) : (
-                <ShieldAlert className="w-10 h-10 text-destructive flex-shrink-0 mt-0.5" />
-              )}
-              <div>
-                <p
-                  className={`text-lg font-bold ${
-                    checkMutation.data.safe ? "text-green-700" : "text-destructive"
-                  }`}
-                >
-                  {checkMutation.data.safe ? "Prescription Appears Safe" : "Safety Issues Detected"}
-                </p>
-                <p className="text-sm mt-1 text-muted-foreground">
-                  {checkMutation.data.adviceSummary}
-                </p>
+          {/* Overall verdict */}
+          <Card className={result.safe ? "border-green-400 bg-green-50" : "border-destructive bg-destructive/5"}>
+            <CardContent className="p-5 flex items-start gap-4">
+              {result.safe
+                ? <ShieldCheck className="w-10 h-10 text-green-600 flex-shrink-0 mt-0.5" />
+                : <ShieldAlert className="w-10 h-10 text-destructive flex-shrink-0 mt-0.5" />
+              }
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className={`text-lg font-bold ${result.safe ? "text-green-700" : "text-destructive"}`}>
+                    {result.safe ? "Prescription Appears Safe" : "Safety Issues Detected"}
+                  </p>
+                  {overallSeverity && (
+                    <Badge variant={overallSeverity.variant}>{overallSeverity.label}</Badge>
+                  )}
+                </div>
+                <p className="text-sm mt-1 text-muted-foreground">{result.adviceSummary}</p>
               </div>
             </CardContent>
           </Card>
 
-          {checkMutation.data.warnings && checkMutation.data.warnings.length > 0 && (
+          {/* Issue list */}
+          {result.warnings && result.warnings.length > 0 && (
             <div className="space-y-3">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                {checkMutation.data.warnings.length} Warning
-                {checkMutation.data.warnings.length !== 1 ? "s" : ""} Found
+                {result.warnings.length} Issue{result.warnings.length !== 1 ? "s" : ""} Found
               </h2>
-              {checkMutation.data.warnings.map(
-                (
-                  w: { type: string; severity: string; message: string; medicines: string[] },
-                  i: number
-                ) => {
+              {result.warnings.map(
+                (w: { type: string; severity: string; message: string; medicines: string[] }, i: number) => {
                   const cfg = SEVERITY_CONFIG[w.severity as keyof typeof SEVERITY_CONFIG] ?? SEVERITY_CONFIG.low;
                   return (
-                    <Card key={i} className={`border ${cfg.color}`}>
+                    <Card key={i} className={`border ${cfg.card}`}>
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between gap-4 flex-wrap">
                           <div className="flex items-center gap-2">
@@ -130,14 +130,11 @@ export default function PrescriptionPage() {
                             {w.severity} severity
                           </Badge>
                         </div>
-                        <p className="text-sm mt-2">{w.message}</p>
+                        <p className="text-sm mt-2 leading-snug">{w.message}</p>
                         {w.medicines && w.medicines.length > 0 && (
                           <div className="mt-3 flex flex-wrap gap-2">
                             {w.medicines.map((m: string, mi: number) => (
-                              <span
-                                key={mi}
-                                className="text-xs font-mono bg-background/60 border rounded px-2 py-0.5"
-                              >
+                              <span key={mi} className="text-xs font-mono bg-background/60 border rounded px-2 py-0.5">
                                 {m}
                               </span>
                             ))}
@@ -151,11 +148,13 @@ export default function PrescriptionPage() {
             </div>
           )}
 
-          {checkMutation.data.safe && (!checkMutation.data.warnings || checkMutation.data.warnings.length === 0) && (
+          {result.safe && (!result.warnings || result.warnings.length === 0) && (
             <Card className="border-green-300 bg-green-50">
-              <CardContent className="p-6 flex items-center gap-3 text-green-700">
+              <CardContent className="p-5 flex items-center gap-3 text-green-700">
                 <CheckCircle2 className="w-6 h-6 flex-shrink-0" />
-                <p className="text-sm font-medium">No interactions, duplications, or overdose risks identified.</p>
+                <p className="text-sm font-medium">
+                  No interactions, duplications, or overdose risks identified.
+                </p>
               </CardContent>
             </Card>
           )}

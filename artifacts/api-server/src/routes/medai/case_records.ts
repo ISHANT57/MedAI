@@ -37,6 +37,7 @@ router.get("/medai/case-records", async (req, res): Promise<void> => {
       confidence: r.confidence,
       redFlagsCount: Array.isArray(r.redFlags) ? r.redFlags.length : 0,
       summary: r.summary,
+      severity: r.severity ?? "low",
       createdAt: r.createdAt.toISOString(),
     }))
   );

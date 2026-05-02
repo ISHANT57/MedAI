@@ -10,6 +10,54 @@ import {
 
 const router: IRouter = Router();
 
+const VALIDATION_PROMPT = `You are a medical input validator.
+Check if the following text looks like a medication or prescription list (drug names, doses, frequencies, or any medicine-related text).
+Invalid inputs include: random characters, empty strings, unrelated topics, or pure nonsense.
+Return ONLY valid JSON. No explanation. No markdown.
+{"valid": true} or {"valid": false}`;
+
+const MEDICATION_SAFETY_PROMPT = `You are a medication safety assistant (clinical pharmacist AI).
+
+Analyze the medication list for:
+- Duplicate drugs (same active ingredient, different brand names)
+- Overdose risk (combined doses exceeding safe daily limits)
+- Allergy conflicts (if patient allergies are mentioned)
+- Drug-drug interactions (known clinically significant interactions)
+
+Rules:
+- Be conservative: flag if unsure — patient safety first
+- Keep issue messages short and specific (1–2 lines)
+- Use exact drug names from the input
+- If no issues → return empty issues array and is_safe: true
+- "safe" is true ONLY if there are NO high-severity issues
+
+Severity levels:
+- "high" — potentially life-threatening, must not co-administer
+- "medium" — clinically significant, requires monitoring or dose adjustment
+- "low" — minor concern, inform patient
+
+Overall severity:
+- "high" if any issue is high severity
+- "medium" if any issue is medium (and none are high)
+- "low" if all issues are low or none exist
+
+Return ONLY valid JSON. No explanation. No markdown.
+
+{
+  "is_safe": true,
+  "issues": [
+    {
+      "type": "duplicate | overdose | interaction | contraindication | general",
+      "severity": "low | medium | high",
+      "message": "",
+      "medicines": []
+    }
+  ],
+  "advice": "",
+  "confidence": 0,
+  "severity": "low | medium | high"
+}`;
+
 router.post("/medai/check-prescription", async (req, res): Promise<void> => {
   const parsed = CheckPrescriptionBody.safeParse(req.body);
   if (!parsed.success) {
@@ -19,49 +67,76 @@ router.post("/medai/check-prescription", async (req, res): Promise<void> => {
 
   const { prescription, patientId } = parsed.data;
 
-  const systemPrompt = `You are a clinical pharmacist AI. Analyze the prescription list for safety issues including duplicates, overdose risks, drug interactions, and contraindications.
-
-Respond ONLY with valid JSON in this exact structure:
-{
-  "warnings": [
-    {
-      "type": "duplicate" | "overdose" | "interaction" | "contraindication" | "general",
-      "severity": "high" | "medium" | "low",
-      "message": "Clear explanation of the issue",
-      "medicines": ["list", "of", "affected", "medicine", "names"]
-    }
-  ],
-  "safe": boolean,
-  "adviceSummary": "Overall advice in one or two sentences"
-}
-
-Rules:
-- "safe" is true only if there are NO high-severity warnings
-- Check for: same active ingredient under different brand names (duplicate), combined doses exceeding safe limits (overdose), known drug-drug interactions (interaction), medicines contraindicated together (contraindication)
-- Be specific about medicine names — use the exact names from the input
-- If prescription looks safe, return empty warnings array and safe: true`;
-
-  const response = await openai.chat.completions.create({
-    model: "gpt-5.4",
-    max_completion_tokens: 1024,
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: `Prescription:\n${prescription}` },
-    ],
-    response_format: { type: "json_object" },
-  });
-
-  const content = response.choices[0]?.message?.content ?? "{}";
-  let aiResult: Record<string, unknown>;
-  try {
-    aiResult = JSON.parse(content) as Record<string, unknown>;
-  } catch {
-    req.log.error({ content }, "Failed to parse AI response as JSON");
-    res.status(500).json({ error: "AI response parsing failed" });
+  if (!prescription || prescription.trim().length < 3) {
+    res.status(400).json({
+      error: true,
+      message: "Invalid or insufficient input",
+      confidence: 0,
+    });
     return;
   }
 
-  const warnings = Array.isArray(aiResult.warnings)
+  // ─── Layer 1: Input Validation Pre-check ────────────────────────────────
+  let isValidInput = true;
+  try {
+    const validationResponse = await openai.chat.completions.create({
+      model: "gpt-5.4",
+      max_completion_tokens: 20,
+      messages: [
+        { role: "system", content: VALIDATION_PROMPT },
+        { role: "user", content: prescription },
+      ],
+      response_format: { type: "json_object" },
+    });
+    const validationText = validationResponse.choices[0]?.message?.content ?? '{"valid":true}';
+    const validation = JSON.parse(validationText) as { valid?: boolean };
+    isValidInput = validation.valid !== false;
+  } catch {
+    isValidInput = true;
+  }
+
+  if (!isValidInput) {
+    res.status(400).json({
+      error: true,
+      message: "Invalid or insufficient input",
+      confidence: 0,
+    });
+    return;
+  }
+
+  // ─── Layer 2: Main Medication Safety Analysis ────────────────────────────
+  let aiResult: Record<string, unknown> = {};
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-5.4",
+      max_completion_tokens: 1024,
+      messages: [
+        { role: "system", content: MEDICATION_SAFETY_PROMPT },
+        { role: "user", content: `Prescription:\n${prescription}` },
+      ],
+      response_format: { type: "json_object" },
+    });
+    const content = response.choices[0]?.message?.content ?? "{}";
+    aiResult = JSON.parse(content) as Record<string, unknown>;
+  } catch (err) {
+    // ─── Layer 3: Final Defense ──────────────────────────────────────────
+    req.log.error({ err }, "AI prescription check failed");
+    aiResult = {
+      error: true,
+      message: "AI response parsing failed",
+      confidence: 0,
+    };
+  }
+
+  // Map AI output: issues → warnings (richer schema), is_safe → safe, advice → adviceSummary
+  const rawIssues = Array.isArray(aiResult.issues)
+    ? (aiResult.issues as Array<{
+        type: string;
+        severity: string;
+        message: string;
+        medicines: string[];
+      }>)
+    : Array.isArray(aiResult.warnings)
     ? (aiResult.warnings as Array<{
         type: string;
         severity: string;
@@ -70,14 +145,43 @@ Rules:
       }>)
     : [];
 
+  const warnings = rawIssues.map((issue) => ({
+    type: String(issue.type ?? "general"),
+    severity: ["high", "medium", "low"].includes(String(issue.severity))
+      ? String(issue.severity)
+      : "low",
+    message: String(issue.message ?? ""),
+    medicines: Array.isArray(issue.medicines) ? (issue.medicines as string[]) : [],
+  }));
+
+  const isSafe =
+    aiResult.is_safe !== undefined
+      ? Boolean(aiResult.is_safe)
+      : aiResult.safe !== undefined
+      ? Boolean(aiResult.safe)
+      : !warnings.some((w) => w.severity === "high");
+
+  const adviceSummary = String(
+    aiResult.advice ?? aiResult.adviceSummary ?? (isSafe ? "No issues detected." : "Review flagged medications with a physician.")
+  );
+
+  const severity = ["low", "medium", "high"].includes(String(aiResult.severity))
+    ? String(aiResult.severity)
+    : warnings.some((w) => w.severity === "high")
+    ? "high"
+    : warnings.some((w) => w.severity === "medium")
+    ? "medium"
+    : "low";
+
   const [record] = await db
     .insert(prescriptionRecordsTable)
     .values({
       patientId: patientId ?? null,
       prescription,
       warnings,
-      safe: Boolean(aiResult.safe ?? true),
-      adviceSummary: String(aiResult.adviceSummary ?? ""),
+      safe: isSafe,
+      adviceSummary,
+      severity,
     })
     .returning();
 

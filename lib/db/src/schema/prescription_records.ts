@@ -14,6 +14,7 @@ export const prescriptionRecordsTable = pgTable("prescription_records", {
   }>>().notNull().default([]),
   safe: boolean("safe").notNull(),
   adviceSummary: text("advice_summary").notNull(),
+  severity: text("severity").notNull().default("low"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

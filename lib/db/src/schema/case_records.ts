@@ -14,6 +14,7 @@ export const caseRecordsTable = pgTable("case_records", {
   confidence: real("confidence").notNull(),
   redFlags: jsonb("red_flags").$type<string[]>().notNull().default([]),
   summary: text("summary").notNull(),
+  severity: text("severity").notNull().default("low"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

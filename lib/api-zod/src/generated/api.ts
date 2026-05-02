@@ -45,6 +45,9 @@ export const AnalyzeSymptomsResponse = zod.object({
   confidence: zod.number().describe("Confidence percentage 0-100"),
   redFlags: zod.array(zod.string()),
   summary: zod.string(),
+  severity: zod
+    .enum(["low", "medium", "high"])
+    .describe("Overall case severity"),
   createdAt: zod.coerce.date(),
 });
 
@@ -81,6 +84,9 @@ export const CheckPrescriptionResponse = zod.object({
   ),
   safe: zod.boolean(),
   adviceSummary: zod.string(),
+  severity: zod
+    .enum(["low", "medium", "high"])
+    .describe("Overall prescription risk severity"),
   createdAt: zod.coerce.date(),
 });
 
@@ -188,6 +194,9 @@ export const ListCaseRecordsResponseItem = zod.object({
   confidence: zod.number(),
   redFlagsCount: zod.number(),
   summary: zod.string(),
+  severity: zod
+    .enum(["low", "medium", "high"])
+    .describe("Overall case severity"),
   createdAt: zod.coerce.date(),
 });
 export const ListCaseRecordsResponse = zod.array(ListCaseRecordsResponseItem);

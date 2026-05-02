@@ -26,6 +26,18 @@ export const SoapAnalysisTriageDecision = {
   self_care: "self_care",
 } as const;
 
+/**
+ * Overall case severity
+ */
+export type SoapAnalysisSeverity =
+  (typeof SoapAnalysisSeverity)[keyof typeof SoapAnalysisSeverity];
+
+export const SoapAnalysisSeverity = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
+
 export interface SoapAnalysis {
   id: number;
   subjective: string;
@@ -37,6 +49,8 @@ export interface SoapAnalysis {
   confidence: number;
   redFlags: string[];
   summary: string;
+  /** Overall case severity */
+  severity: SoapAnalysisSeverity;
   createdAt: string;
 }
 
@@ -47,6 +61,18 @@ Dolo 650 SOS' */
   /** Optional patient ID to associate the check with */
   patientId?: number;
 }
+
+/**
+ * Overall prescription risk severity
+ */
+export type PrescriptionSafetyReportSeverity =
+  (typeof PrescriptionSafetyReportSeverity)[keyof typeof PrescriptionSafetyReportSeverity];
+
+export const PrescriptionSafetyReportSeverity = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
 
 export type PrescriptionWarningType =
   (typeof PrescriptionWarningType)[keyof typeof PrescriptionWarningType];
@@ -80,6 +106,8 @@ export interface PrescriptionSafetyReport {
   warnings: PrescriptionWarning[];
   safe: boolean;
   adviceSummary: string;
+  /** Overall prescription risk severity */
+  severity: PrescriptionSafetyReportSeverity;
   createdAt: string;
 }
 
@@ -116,6 +144,18 @@ export interface Patient {
   createdAt: string;
 }
 
+/**
+ * Overall case severity
+ */
+export type CaseRecordSeverity =
+  (typeof CaseRecordSeverity)[keyof typeof CaseRecordSeverity];
+
+export const CaseRecordSeverity = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
+
 export interface CaseRecord {
   id: number;
   patientId?: number;
@@ -124,6 +164,8 @@ export interface CaseRecord {
   confidence: number;
   redFlagsCount: number;
   summary: string;
+  /** Overall case severity */
+  severity: CaseRecordSeverity;
   createdAt: string;
 }
 
