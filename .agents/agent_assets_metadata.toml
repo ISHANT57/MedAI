@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "RuNJ4Nw0sGovHNi26jSTr"
+uri = "file://MedAI_Documentation.md"
+type = "text"
+title = "MedAI — Full Project Documentation"
