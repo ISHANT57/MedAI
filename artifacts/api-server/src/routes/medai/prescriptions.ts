@@ -133,8 +133,20 @@ router.post("/medai/check-prescription", async (req, res): Promise<void> => {
       }>)
     : [];
 
+  const VALID_TYPES = ["duplicate", "overdose", "interaction", "contraindication", "general"] as const;
+  type ValidType = (typeof VALID_TYPES)[number];
+
+  function normalizeType(raw: string): ValidType {
+    const t = raw.toLowerCase().replace(/[-_ ]+/g, "");
+    if (t.includes("duplicate") || t.includes("same")) return "duplicate";
+    if (t.includes("overdose") || t.includes("over") || t.includes("dose")) return "overdose";
+    if (t.includes("interact")) return "interaction";
+    if (t.includes("contra") || t.includes("allerg") || t.includes("conflict")) return "contraindication";
+    return "general";
+  }
+
   const warnings = rawIssues.map((issue) => ({
-    type: String(issue.type ?? "general"),
+    type: normalizeType(String(issue.type ?? "general")),
     severity: ["high", "medium", "low"].includes(String(issue.severity))
       ? String(issue.severity)
       : "low",
