@@ -1,0 +1,270 @@
+You are a senior frontend engineer and UI/UX designer.
+
+My MedAI app (React + Tailwind) is already functional.
+DO NOT change core backend logic or APIs.
+
+Your task:
+Upgrade the ENTIRE UI to a modern, medical-grade, hackathon-winning interface with clean design, strong hierarchy, and smooth interactions.
+
+========================
+🚨 STRICT RULES
+===============
+
+* No placeholders or dummy UI
+* All components must be functional
+* Replit-compatible (no complex setup)
+* Keep code modular (components folder)
+* Use Tailwind CSS only (no heavy UI libraries)
+
+========================
+🎨 1. GLOBAL DESIGN SYSTEM
+==========================
+
+Implement consistent design tokens:
+
+Colors:
+
+* low → green (bg-green-50 text-green-700 border-green-400)
+* medium → yellow (bg-yellow-50 text-yellow-700 border-yellow-400)
+* high → red (bg-red-50 text-red-700 border-red-400)
+
+Typography:
+
+* Headings → font-semibold text-lg / text-xl
+* Body → text-gray-600
+* Labels → text-sm text-gray-500
+
+Spacing:
+
+* Use p-4 / p-6
+* gap-4 / gap-6
+
+Add rounded corners:
+
+* rounded-2xl everywhere
+
+Add shadows:
+
+* shadow-md default
+* hover:shadow-xl
+
+========================
+⚡ 2. MICRO-INTERACTIONS
+=======================
+
+Add to all cards:
+
+* transition duration-300
+* hover:scale-105
+* hover:shadow-xl
+
+Buttons:
+
+* hover:bg-opacity-90
+* active:scale-95
+
+Add loading spinner for API calls:
+
+* animate-spin
+
+========================
+🧱 3. LAYOUT SYSTEM
+===================
+
+Convert layout to responsive grid:
+
+* Use:
+  grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6
+
+Ensure:
+
+* Mobile responsive
+* Clean spacing
+
+========================
+🧾 4. SOAP OUTPUT REDESIGN
+==========================
+
+Create reusable component: <SoapCard />
+
+Each section (S, O, A, P):
+
+* Card UI
+* Title + content
+* Subtle background
+
+Example:
+
+* bg-white p-5 rounded-2xl shadow-md border
+
+Add badge:
+
+* “AI Generated”
+
+========================
+🚨 5. RED FLAGS COMPONENT
+=========================
+
+Create <RedFlagsCard />
+
+Design:
+
+* bg-red-50 border border-red-200
+* Title: 🚨 Red Flags
+* List with bullet points
+
+Each item:
+
+* text-red-600
+
+========================
+📊 6. CONFIDENCE BAR
+====================
+
+Replace text with progress bar:
+
+* Background: bg-gray-200 h-2 rounded-full
+* Fill:
+
+  * green if >80
+  * yellow if 60–80
+  * red if <60
+
+Add label above:
+“Confidence: 85%”
+
+========================
+🧠 7. EXPLAINABLE AI PANEL
+==========================
+
+Create <ReasoningCard />
+
+Design:
+
+* bg-blue-50
+* Title: 🧠 Why this decision?
+
+Show bullet list:
+
+* reasoning points
+
+========================
+🚨 8. SEVERITY & DECISION CARD
+==============================
+
+Create prominent top card:
+
+* Left border colored (green/yellow/red)
+* Big label:
+  “LOW RISK / HIGH RISK”
+* Decision below:
+  “Manage locally / Refer urgently”
+
+========================
+📊 9. DASHBOARD REDESIGN
+========================
+
+Upgrade dashboard:
+
+1. Stats cards:
+
+* Rounded cards
+* Big numbers
+* Small label
+* Trend indicator (+5 today)
+
+2. Charts:
+
+* Integrate Chart.js or Recharts
+* Add:
+
+  * Line chart (cases over time)
+  * Pie chart (severity)
+  * Bar chart (drug issues)
+
+3. AI Insights Card:
+
+* bg-blue-50
+* Example:
+  “Most cases today are respiratory-related”
+
+4. Alerts Banner:
+
+* bg-red-600 text-white
+* animate-pulse
+* “🚨 X critical cases need attention”
+
+========================
+⚡ 10. QUICK ACTION BUTTONS
+==========================
+
+Add buttons:
+
+* Analyze Case
+* Check Prescription
+* Add Patient
+
+Style:
+
+* bg-blue-500 text-white px-4 py-2 rounded-xl
+* hover:bg-blue-600
+
+========================
+🕒 11. RECENT ACTIVITY PANEL
+============================
+
+Create <ActivityFeed />
+
+Show last 10 actions:
+
+* Case analyzed
+* Prescription checked
+* Patient added
+
+Style:
+
+* list with icons
+
+========================
+🎤 12. LOADING & EMPTY STATES
+=============================
+
+Loading:
+
+* Spinner centered
+
+Empty:
+
+* “No data available” message
+* subtle icon
+
+========================
+🌙 13. DARK MODE (OPTIONAL)
+===========================
+
+Add:
+
+* dark:bg-gray-900
+* dark:text-white
+
+Toggle button optional
+
+========================
+📦 OUTPUT REQUIRED
+==================
+
+Provide:
+
+1. Updated React components
+2. Tailwind classes applied
+3. Folder structure
+4. Instructions to integrate
+
+========================
+IMPORTANT
+=========
+
+Do NOT modify business logic.
+Only upgrade UI/UX.
+
+Everything must look modern, clean, and professional.

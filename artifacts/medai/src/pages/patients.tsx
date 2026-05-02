@@ -2,30 +2,33 @@ import { useState } from "react";
 import { useListPatients, useCreatePatient, useDeletePatient } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListPatientsQueryKey } from "@workspace/api-client-react";
-import { Users, Plus, Trash2, ChevronRight, Loader2 } from "lucide-react";
+import { Users, Plus, Trash2, ChevronRight, Loader2, Droplets } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
-function AddPatientDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-}) {
+function initials(name: string) {
+  return name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+}
+
+const AVATAR_COLORS = [
+  "from-indigo-400 to-indigo-600",
+  "from-violet-400 to-purple-600",
+  "from-sky-400 to-blue-600",
+  "from-emerald-400 to-teal-600",
+  "from-rose-400 to-red-600",
+  "from-amber-400 to-orange-600",
+];
+
+function AddPatientDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const queryClient = useQueryClient();
   const createMutation = useCreatePatient({
     mutation: {
@@ -37,14 +40,8 @@ function AddPatientDialog({
   });
 
   const [form, setForm] = useState({
-    name: "",
-    age: "",
-    gender: "male",
-    bloodGroup: "",
-    conditions: "",
-    allergies: "",
-    currentMedications: "",
-    emergencyContact: "",
+    name: "", age: "", gender: "male", bloodGroup: "",
+    conditions: "", allergies: "", currentMedications: "", emergencyContact: "",
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -57,43 +54,45 @@ function AddPatientDialog({
         bloodGroup: form.bloodGroup || undefined,
         conditions: form.conditions ? form.conditions.split(",").map((s) => s.trim()) : [],
         allergies: form.allergies ? form.allergies.split(",").map((s) => s.trim()) : [],
-        currentMedications: form.currentMedications
-          ? form.currentMedications.split(",").map((s) => s.trim())
-          : [],
+        currentMedications: form.currentMedications ? form.currentMedications.split(",").map((s) => s.trim()) : [],
         emergencyContact: form.emergencyContact || undefined,
       },
     });
   };
 
   const field = (key: keyof typeof form, label: string, type = "text", placeholder = "") => (
-    <div className="space-y-1">
-      <Label htmlFor={key}>{label}</Label>
+    <div className="space-y-1.5">
+      <Label htmlFor={key} className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{label}</Label>
       <Input
-        id={key}
-        type={type}
-        placeholder={placeholder}
+        id={key} type={type} placeholder={placeholder}
         value={form[key]}
         onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+        className="rounded-xl"
       />
     </div>
   );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg rounded-2xl">
         <DialogHeader>
-          <DialogTitle>Register New Patient</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-violet-400 to-purple-600 flex items-center justify-center">
+              <Users className="w-4 h-4 text-white" />
+            </div>
+            Register New Patient
+          </DialogTitle>
           <DialogDescription>Add patient to the clinical registry.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 mt-2">
           {field("name", "Full Name", "text", "e.g. Ravi Shankar")}
           <div className="grid grid-cols-2 gap-4">
             {field("age", "Age", "number", "e.g. 45")}
-            <div className="space-y-1">
-              <Label htmlFor="gender">Gender</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="gender" className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Gender</Label>
               <select
                 id="gender"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 value={form.gender}
                 onChange={(e) => setForm((f) => ({ ...f, gender: e.target.value }))}
               >
@@ -103,20 +102,16 @@ function AddPatientDialog({
               </select>
             </div>
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="bloodGroup">Blood Group</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="bloodGroup" className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Blood Group</Label>
             <select
               id="bloodGroup"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={form.bloodGroup}
               onChange={(e) => setForm((f) => ({ ...f, bloodGroup: e.target.value }))}
             >
               <option value="">Unknown</option>
-              {BLOOD_GROUPS.map((bg) => (
-                <option key={bg} value={bg}>
-                  {bg}
-                </option>
-              ))}
+              {BLOOD_GROUPS.map((bg) => <option key={bg} value={bg}>{bg}</option>)}
             </select>
           </div>
           {field("conditions", "Conditions (comma-separated)", "text", "e.g. Diabetes, Hypertension")}
@@ -124,17 +119,11 @@ function AddPatientDialog({
           {field("currentMedications", "Current Medications (comma-separated)", "text", "e.g. Metformin 500mg")}
           {field("emergencyContact", "Emergency Contact", "text", "e.g. +91-9876543210")}
           <div className="flex justify-end gap-3 pt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!form.name || !form.age || createMutation.isPending}>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl">Cancel</Button>
+            <Button type="submit" disabled={!form.name || !form.age || createMutation.isPending} className="rounded-xl gap-2 active:scale-95">
               {createMutation.isPending ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saving...
-                </>
-              ) : (
-                "Register Patient"
-              )}
+                <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
+              ) : "Register Patient"}
             </Button>
           </div>
         </form>
@@ -156,94 +145,121 @@ export default function PatientsPage() {
   });
 
   return (
-    <div className="p-8 max-w-5xl mx-auto w-full space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="p-6 max-w-5xl mx-auto w-full space-y-6">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Users className="w-8 h-8 text-primary" />
+          <h1 className="text-2xl font-bold flex items-center gap-2.5 tracking-tight">
+            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-violet-400 to-purple-600 flex items-center justify-center shadow-md">
+              <Users className="w-5 h-5 text-white" />
+            </div>
             Patient Registry
           </h1>
-          <p className="text-muted-foreground mt-2">
+          <p className="text-muted-foreground text-sm mt-1.5">
             Manage patient profiles and emergency summary cards.
           </p>
         </div>
-        <Button onClick={() => setAddOpen(true)}>
-          <Plus className="w-4 h-4 mr-2" /> Add Patient
+        <Button onClick={() => setAddOpen(true)} className="rounded-xl gap-2 shadow-md hover:shadow-lg transition-shadow active:scale-95">
+          <Plus className="w-4 h-4" /> Add Patient
         </Button>
       </div>
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {[1, 2, 3].map((i) => (
-            <Card key={i} className="animate-pulse bg-muted border-none h-32" />
+          {[1, 2, 3, 4].map((i) => (
+            <Card key={i} className="rounded-2xl animate-pulse bg-muted border-none h-36" />
           ))}
         </div>
       ) : patients.length === 0 ? (
-        <Card className="border-dashed">
-          <CardContent className="p-16 flex flex-col items-center text-center text-muted-foreground">
-            <Users className="w-12 h-12 mb-4 opacity-30" />
-            <p className="font-medium">No patients registered yet.</p>
-            <p className="text-sm mt-1">Add your first patient to get started.</p>
+        <Card className="border-dashed rounded-2xl">
+          <CardContent className="p-16 flex flex-col items-center text-center text-muted-foreground gap-3">
+            <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center">
+              <Users className="w-8 h-8 opacity-30" />
+            </div>
+            <div>
+              <p className="font-semibold text-sm">No patients registered yet.</p>
+              <p className="text-xs mt-1">Add your first patient to get started.</p>
+            </div>
+            <Button onClick={() => setAddOpen(true)} variant="outline" size="sm" className="rounded-xl mt-2 gap-2">
+              <Plus className="w-3.5 h-3.5" /> Add First Patient
+            </Button>
           </CardContent>
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {patients.map((patient) => (
-            <Card key={patient.id} className="hover:shadow-md transition-shadow">
-              <CardHeader className="pb-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <CardTitle className="text-lg">{patient.name}</CardTitle>
-                    <CardDescription className="capitalize">
-                      {patient.gender}, {patient.age} yrs
-                      {patient.bloodGroup ? ` · ${patient.bloodGroup}` : ""}
-                    </CardDescription>
-                  </div>
-                  <div className="flex gap-2 flex-shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => deleteMutation.mutate({ id: patient.id })}
-                      disabled={deleteMutation.isPending}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                    <Link href={`/patients/${patient.id}`}>
-                      <Button variant="ghost" size="icon">
-                        <ChevronRight className="w-4 h-4" />
+          {patients.map((patient, idx) => {
+            const avatarGrad = AVATAR_COLORS[idx % AVATAR_COLORS.length];
+            return (
+              <Card
+                key={patient.id}
+                className="rounded-2xl shadow-sm hover:shadow-xl hover:scale-[1.01] transition-all duration-300 group"
+              >
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      {/* Avatar */}
+                      <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${avatarGrad} flex items-center justify-center text-white font-bold text-sm shadow-md flex-shrink-0`}>
+                        {initials(patient.name)}
+                      </div>
+                      <div>
+                        <CardTitle className="text-base leading-tight">{patient.name}</CardTitle>
+                        <CardDescription className="capitalize text-xs mt-0.5">
+                          {patient.gender} · {patient.age} yrs
+                          {patient.bloodGroup && (
+                            <span className="ml-1.5 inline-flex items-center gap-0.5">
+                              <Droplets className="w-3 h-3 text-red-400" />
+                              {patient.bloodGroup}
+                            </span>
+                          )}
+                        </CardDescription>
+                      </div>
+                    </div>
+                    <div className="flex gap-1 flex-shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 rounded-lg text-destructive hover:text-destructive hover:bg-red-50"
+                        onClick={() => deleteMutation.mutate({ id: patient.id })}
+                        disabled={deleteMutation.isPending}
+                      >
+                        {deleteMutation.isPending
+                          ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          : <Trash2 className="w-3.5 h-3.5" />
+                        }
                       </Button>
-                    </Link>
+                      <Link href={`/patients/${patient.id}`}>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg hover:bg-primary/10">
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {patient.conditions && patient.conditions.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {patient.conditions.map((c, i) => (
-                      <Badge key={i} variant="secondary" className="text-xs">
-                        {c}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-                {patient.allergies && patient.allergies.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {patient.allergies.map((a, i) => (
-                      <Badge key={i} variant="outline" className="text-xs text-destructive border-destructive/40">
-                        ⚠ {a}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-                {patient.currentMedications && patient.currentMedications.length > 0 && (
-                  <p className="text-xs text-muted-foreground font-mono">
-                    Rx: {patient.currentMedications.join(", ")}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          ))}
+                </CardHeader>
+                <CardContent className="space-y-2 pt-0">
+                  {patient.conditions && patient.conditions.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {patient.conditions.map((c, i) => (
+                        <Badge key={i} variant="secondary" className="text-xs rounded-lg">{c}</Badge>
+                      ))}
+                    </div>
+                  )}
+                  {patient.allergies && patient.allergies.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {patient.allergies.map((a, i) => (
+                        <Badge key={i} variant="outline" className="text-xs rounded-lg text-destructive border-destructive/40 bg-red-50">
+                          ⚠ {a}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                  {patient.currentMedications && patient.currentMedications.length > 0 && (
+                    <p className="text-xs text-muted-foreground font-mono leading-relaxed">
+                      Rx: {patient.currentMedications.join(", ")}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 
