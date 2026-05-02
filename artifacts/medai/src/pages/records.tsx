@@ -6,6 +6,7 @@ import {
   ShieldAlert, ShieldCheck, Search, Filter,
   ChevronDown, ChevronUp, ArrowRight,
 } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
@@ -266,16 +267,12 @@ export default function RecordsPage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto w-full space-y-6">
-      {/* Page header */}
-      <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <History className="w-8 h-8 text-primary" />
-          History &amp; Records
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Complete audit trail of AI case analyses and prescription safety checks.
-        </p>
-      </div>
+      <PageHeader
+        icon={<History />}
+        iconGradient="from-amber-400 to-orange-500"
+        title="History & Records"
+        description="Complete audit trail of AI case analyses and prescription safety checks."
+      />
 
       <Tabs defaultValue="cases">
         <TabsList className="mb-4">

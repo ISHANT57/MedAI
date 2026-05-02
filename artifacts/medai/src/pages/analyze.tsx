@@ -5,6 +5,7 @@ import {
   FlaskConical, Mic, MicOff, Download, Brain, Languages,
   TrendingUp, Zap,
 } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -325,23 +326,22 @@ export default function AnalyzePage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto w-full space-y-6">
-      {/* Header + Language toggle */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Stethoscope className="w-8 h-8 text-primary" />
-            {t.title}
-          </h1>
-          <p className="text-muted-foreground mt-1">{t.subtitle}</p>
-        </div>
-        <button
-          onClick={() => setLang(lang === "en" ? "hi" : "en")}
-          className="flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors"
-        >
-          <Languages className="w-4 h-4" />
-          {lang === "en" ? "हिन्दी" : "English"}
-        </button>
-      </div>
+      <PageHeader
+        icon={<Stethoscope />}
+        iconGradient="from-sky-400 to-cyan-600"
+        title={t.title}
+        description={t.subtitle}
+        badge={{ label: "AI Powered", color: "blue" }}
+        actions={
+          <button
+            onClick={() => setLang(lang === "en" ? "hi" : "en")}
+            className="flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors"
+          >
+            <Languages className="w-4 h-4" />
+            {lang === "en" ? "हिन्दी" : "English"}
+          </button>
+        }
+      />
 
       {/* Demo cases */}
       <div>

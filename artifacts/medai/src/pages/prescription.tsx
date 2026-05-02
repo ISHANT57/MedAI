@@ -7,6 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
 
 // ─── Severity config ──────────────────────────────────────────────────────────
 const SEVERITY_STYLES = {
@@ -72,18 +73,13 @@ export default function PrescriptionPage() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto w-full space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2.5 tracking-tight">
-          <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-md">
-            <Pill className="w-5 h-5 text-white" />
-          </div>
-          Prescription Safety Checker
-        </h1>
-        <p className="text-muted-foreground text-sm mt-1.5">
-          Detect duplicate ingredients, overdose risks, drug interactions, and contraindications before prescribing.
-        </p>
-      </div>
+      <PageHeader
+        icon={<Pill />}
+        iconGradient="from-emerald-400 to-teal-600"
+        title="Prescription Safety Checker"
+        description="Detect duplicate ingredients, overdose risks, drug interactions, and contraindications before prescribing."
+        badge={{ label: "Safety Check", color: "green" }}
+      />
 
       {/* Demo cases */}
       <div>

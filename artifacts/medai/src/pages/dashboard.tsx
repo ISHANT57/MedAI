@@ -1,9 +1,10 @@
 import { useGetMedaiStats } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import {
-  Activity, Users, FileText, Pill, AlertTriangle, ArrowRight,
+  Activity, Users, Pill, AlertTriangle, LayoutDashboard,
   TrendingUp, ShieldAlert, Zap, Clock, Brain, ChevronRight,
 } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -72,30 +73,31 @@ export default function Dashboard() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto w-full space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground tracking-tight">Command Center</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Clinical operations overview — real-time intelligence.</p>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          <Link href="/analyze">
-            <Button size="sm" className="gap-1.5 rounded-xl shadow-md hover:shadow-lg transition-shadow active:scale-95">
-              <Brain className="w-3.5 h-3.5" /> Analyze Case
-            </Button>
-          </Link>
-          <Link href="/prescription">
-            <Button size="sm" variant="outline" className="gap-1.5 rounded-xl hover:shadow-md transition-shadow active:scale-95">
-              <Pill className="w-3.5 h-3.5" /> Check Prescription
-            </Button>
-          </Link>
-          <Link href="/patients">
-            <Button size="sm" variant="outline" className="gap-1.5 rounded-xl hover:shadow-md transition-shadow active:scale-95">
-              <Users className="w-3.5 h-3.5" /> Add Patient
-            </Button>
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        icon={<LayoutDashboard />}
+        iconGradient="from-indigo-400 to-indigo-600"
+        title="Command Center"
+        description="Clinical operations overview — real-time intelligence."
+        actions={
+          <div className="flex gap-2 flex-wrap">
+            <Link href="/analyze">
+              <Button size="sm" className="gap-1.5 rounded-xl shadow-sm active:scale-95">
+                <Brain className="w-3.5 h-3.5" /> Analyze Case
+              </Button>
+            </Link>
+            <Link href="/prescription">
+              <Button size="sm" variant="outline" className="gap-1.5 rounded-xl active:scale-95">
+                <Pill className="w-3.5 h-3.5" /> Check Prescription
+              </Button>
+            </Link>
+            <Link href="/patients">
+              <Button size="sm" variant="outline" className="gap-1.5 rounded-xl active:scale-95">
+                <Users className="w-3.5 h-3.5" /> Add Patient
+              </Button>
+            </Link>
+          </div>
+        }
+      />
 
       {/* Alerts banner — pulsing */}
       {!isLoading && hasAlerts && (

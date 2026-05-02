@@ -3,6 +3,7 @@ import { useListPatients, useCreatePatient, useDeletePatient } from "@workspace/
 import { useQueryClient } from "@tanstack/react-query";
 import { getListPatientsQueryKey } from "@workspace/api-client-react";
 import { Users, Plus, Trash2, ChevronRight, Loader2, Droplets } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -146,22 +147,17 @@ export default function PatientsPage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto w-full space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2.5 tracking-tight">
-            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-violet-400 to-purple-600 flex items-center justify-center shadow-md">
-              <Users className="w-5 h-5 text-white" />
-            </div>
-            Patient Registry
-          </h1>
-          <p className="text-muted-foreground text-sm mt-1.5">
-            Manage patient profiles and emergency summary cards.
-          </p>
-        </div>
-        <Button onClick={() => setAddOpen(true)} className="rounded-xl gap-2 shadow-md hover:shadow-lg transition-shadow active:scale-95">
-          <Plus className="w-4 h-4" /> Add Patient
-        </Button>
-      </div>
+      <PageHeader
+        icon={<Users />}
+        iconGradient="from-violet-400 to-purple-600"
+        title="Patient Registry"
+        description="Manage patient profiles and emergency summary cards."
+        actions={
+          <Button onClick={() => setAddOpen(true)} className="rounded-xl gap-2 shadow-sm active:scale-95">
+            <Plus className="w-4 h-4" /> Add Patient
+          </Button>
+        }
+      />
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
