@@ -30,6 +30,66 @@ function cap(text: string, maxWords = 15): string {
   return words.length <= maxWords ? String(text).trim() : words.slice(0, maxWords).join(" ") + "…";
 }
 
+// ─── Triage Rule Booster ──────────────────────────────────────────────────────
+// Rule-based pre-check that flags known danger signs BEFORE the AI call.
+// Reduces hallucination and ensures high-risk patterns are never downgraded.
+interface BoosterResult {
+  boosted: boolean;
+  alerts: string[];
+  augmentedInput: string;
+}
+
+function applyTriageBooster(input: string): BoosterResult {
+  const text = input.toLowerCase();
+  const alerts: string[] = [];
+
+  // SpO2 below 92% — match patterns like "spo2 90%", "spo2: 88", "oxygen 89%"
+  const spo2Match = input.match(/sp[o0]2[\s:=]*(\d+)/i);
+  if (spo2Match) {
+    const spo2 = parseInt(spo2Match[1], 10);
+    if (spo2 < 92) alerts.push(`SpO2 is ${spo2}% (below 92%) — hypoxia detected`);
+  }
+
+  // Respiratory distress
+  if (/breath(less(ness)?|ing difficulty)|dyspn[oe]a|cannot breathe|can't breathe|shortness of breath/i.test(input))
+    alerts.push("Respiratory distress / breathlessness present");
+
+  // Altered consciousness
+  if (/unconscious|unresponsive|altered (consciousness|mental)|confused|AVPU [VPU]|not (alert|responding)/i.test(input))
+    alerts.push("Altered consciousness / AVPU < Alert");
+
+  // Active convulsions / seizures
+  if (/convuls|seiz|fitting|epilep/i.test(input))
+    alerts.push("Convulsions or seizure activity reported");
+
+  // Shock indicators
+  if (/cold (extremit|limb|hand|feet)|weak (pulse|rapid pulse)|signs? of shock/i.test(input))
+    alerts.push("Signs of shock detected");
+
+  // Chest pain with high-risk features
+  if (/chest pain/i.test(text) && /(radiat|arm|jaw|left|diaphor|sweat)/i.test(text))
+    alerts.push("Chest pain with radiation or diaphoresis — possible ACS");
+
+  // Severe dehydration
+  if (/sunken eye|no tear|skin pinch|unable to drink|not drinking/i.test(input))
+    alerts.push("Severe dehydration signs present");
+
+  // Heart rate extremes
+  const hrMatch = input.match(/(?:HR|heart rate|pulse)[\s:=]*(\d+)/i);
+  if (hrMatch) {
+    const hr = parseInt(hrMatch[1], 10);
+    if (hr > 120) alerts.push(`Heart rate ${hr} bpm — tachycardia`);
+    if (hr < 50)  alerts.push(`Heart rate ${hr} bpm — bradycardia`);
+  }
+
+  const boosted = alerts.length > 0;
+  const warningPrefix = boosted
+    ? `⚠ DANGER SIGNS DETECTED BY RULE ENGINE:\n${alerts.map((a) => `- ${a}`).join("\n")}\nTreat as HIGH-RISK. Do NOT downgrade.\n\n`
+    : "";
+
+  return { boosted, alerts, augmentedInput: warningPrefix + input };
+}
+
 // ─── Strict JSON field validation ────────────────────────────────────────────
 const VALID_DECISIONS = new Set(["Manage locally", "Refer urgently"]);
 
@@ -197,6 +257,12 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
     return;
   }
 
+  // ─── Layer 1b: Triage Rule Booster ───────────────────────────────────────
+  const booster = applyTriageBooster(symptoms);
+  if (booster.boosted) {
+    req.log.info({ alerts: booster.alerts }, "Triage booster activated");
+  }
+
   // ─── Layer 2: Main SOAP Analysis ─────────────────────────────────────────
   let aiResult: Record<string, unknown> = {};
   try {
@@ -205,7 +271,7 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
       max_completion_tokens: 400,
       messages: [
         { role: "system", content: SOAP_SYSTEM_PROMPT },
-        { role: "user", content: symptoms },
+        { role: "user", content: booster.augmentedInput },
       ],
       response_format: { type: "json_object" },
     });
