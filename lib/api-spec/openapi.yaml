@@ -419,6 +419,7 @@ components:
           type: integer
         patientId:
           type: integer
+          nullable: true
         symptoms:
           type: string
         triageDecision:
@@ -453,6 +454,7 @@ components:
           type: integer
         patientId:
           type: integer
+          nullable: true
         prescription:
           type: string
         warningsCount:

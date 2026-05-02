@@ -188,7 +188,7 @@ export const ListCaseRecordsQueryParams = zod.object({
 
 export const ListCaseRecordsResponseItem = zod.object({
   id: zod.number(),
-  patientId: zod.number().optional(),
+  patientId: zod.number().nullish(),
   symptoms: zod.string(),
   triageDecision: zod.string(),
   confidence: zod.number(),
@@ -210,7 +210,7 @@ export const ListPrescriptionRecordsQueryParams = zod.object({
 
 export const ListPrescriptionRecordsResponseItem = zod.object({
   id: zod.number(),
-  patientId: zod.number().optional(),
+  patientId: zod.number().nullish(),
   prescription: zod.string(),
   warningsCount: zod.number(),
   safe: zod.boolean(),

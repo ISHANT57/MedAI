@@ -158,7 +158,7 @@ export const CaseRecordSeverity = {
 
 export interface CaseRecord {
   id: number;
-  patientId?: number;
+  patientId?: number | null;
   symptoms: string;
   triageDecision: string;
   confidence: number;
@@ -171,7 +171,7 @@ export interface CaseRecord {
 
 export interface PrescriptionRecord {
   id: number;
-  patientId?: number;
+  patientId?: number | null;
   prescription: string;
   warningsCount: number;
   safe: boolean;
