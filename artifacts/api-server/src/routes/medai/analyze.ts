@@ -7,13 +7,13 @@ const router: IRouter = Router();
 
 const FALLBACK_RESULT = {
   subjective: "unknown",
-  objective: "unknown",
+  objective: "not provided",
   assessment: "unknown",
   plan: "Seek immediate clinical review",
   triageDecision: "routine_care" as const,
   confidence: 0,
   redFlags: [],
-  summary: "Insufficient input to generate clinical assessment",
+  summary: "",
   severity: "low" as const,
 };
 
@@ -25,30 +25,85 @@ function mapDecision(raw: string): string {
   return "routine_care";
 }
 
-// Truncate a string to at most `maxWords` words
 function cap(text: string, maxWords = 15): string {
   const words = String(text).trim().split(/\s+/);
   return words.length <= maxWords ? String(text).trim() : words.slice(0, maxWords).join(" ") + "…";
 }
 
+// ─── Hallucination detection ─────────────────────────────────────────────────
+// Extract all numeric tokens from a string
+function extractNumbers(text: string): Set<string> {
+  return new Set((text.match(/\d+(?:\.\d+)?/g) ?? []).map((n) => parseFloat(n).toString()));
+}
+
+function detectHallucinations(aiOutput: Record<string, unknown>, originalInput: string): string[] {
+  const inputNumbers = extractNumbers(originalInput);
+  const warnings: string[] = [];
+
+  const fieldsToCheck: Array<[string, string]> = [
+    ["O", "Objective"],
+    ["S", "Subjective"],
+    ["A", "Assessment"],
+    ["P", "Plan"],
+  ];
+
+  for (const [key, label] of fieldsToCheck) {
+    const fieldText = String(aiOutput[key] ?? "");
+    const fieldNumbers = extractNumbers(fieldText);
+    const invented: string[] = [];
+    for (const num of fieldNumbers) {
+      if (!inputNumbers.has(num)) invented.push(num);
+    }
+    if (invented.length > 0) {
+      warnings.push(`${label} field contains values not in original input: ${invented.join(", ")}`);
+    }
+  }
+
+  return warnings;
+}
+
+// ─── Prompts ─────────────────────────────────────────────────────────────────
 const VALIDATION_PROMPT = `You are a medical input validator.
 Check if the following text is a valid clinical/medical patient description (symptoms, history, age, gender, or any health concern).
 Invalid inputs include: random characters, empty strings, unrelated topics, or pure nonsense.
 Return ONLY valid JSON. No explanation. No markdown.
 {"valid": true} or {"valid": false}`;
 
-const SOAP_SYSTEM_PROMPT = `You are a clinical triage AI. Output ONLY a JSON object — nothing else.
+const SOAP_SYSTEM_PROMPT = `You are a clinical triage AI trained on WHO Emergency Triage Assessment and Treatment (ETAT) guidelines.
+Output ONLY a JSON object — nothing else.
 
-RULES (read carefully):
-- Output starts with { and ends with }. No text before or after. No markdown. No code fences.
-- "decision": write EXACTLY "Manage locally" OR EXACTLY "Refer urgently" — no other value.
-- "confidence": integer 0–100. No decimal. No percent sign. Example: 85 not 85% not 85.0
-- Every text field: maximum 15 words. Be concise.
-- "red_flags": list ONLY flags present in THIS case. Empty array [] if none.
-- DO NOT invent or assume any data not stated in the input (e.g. vitals, age, gender). If missing, write "not provided".
+STRICT OUTPUT RULES:
+- Output starts with { and ends with }. No text before or after. No markdown. No code fences. No headings.
+- "decision": EXACTLY "Manage locally" OR EXACTLY "Refer urgently" — no other value accepted.
+- "confidence": integer 0–100. No decimal. No percent sign. Example: 85
+- Every text field: maximum 15 words. Concise clinical language only.
+- "red_flags": ONLY flags explicitly present in THIS case. Empty array [] if none.
+- NEVER invent or assume data not in the input. If vitals or any data are absent, write "No vitals provided".
 
-EXAMPLE OUTPUT (copy this structure exactly):
-{"S":"45M, chest pain 2h, radiating to left arm.","O":"BP 160/100, diaphoretic, SpO2 95%.","A":"Suspected acute MI.","P":"Aspirin, ECG, IV access, urgent referral.","red_flags":["chest pain radiating to arm","diaphoresis"],"decision":"Refer urgently","confidence":92,"severity":"high"}
+CLINICAL TRIAGE CRITERIA — refer urgently if ANY of the following are present:
+• SpO2 < 92%
+• Respiratory rate > 30/min or < 10/min
+• Heart rate > 120/min or < 50/min
+• Systolic BP < 90 mmHg
+• Temperature > 39.5°C with neck stiffness or rash (meningitis)
+• Altered consciousness / AVPU < Alert
+• Signs of shock: cold extremities, weak rapid pulse, confusion
+• Severe dehydration: sunken eyes, unable to drink, no skin turgor
+• Active convulsions or post-ictal state
+• Chest pain with radiation / diaphoresis / dyspnea
+• Severe abdominal rigidity or peritoneal signs
+• qSOFA ≥ 2: RR ≥ 22, altered mentation, SBP ≤ 100 (sepsis risk)
+• Pregnancy with bleeding, severe pain, or pre-eclampsia signs
+• Pediatric: grunting, severe chest indrawing, unable to feed
+
+MANAGE LOCALLY if:
+• Mild fever (<39°C) without danger signs
+• Simple URTI without respiratory distress
+• Mild diarrhea without dehydration
+• Minor wounds, mild pain, stable chronic condition follow-up
+
+EXAMPLE OUTPUT:
+{"S":"45M, chest pain 2h, radiating to left arm, diaphoretic.","O":"No vitals provided.","A":"Suspected acute MI.","P":"Aspirin, ECG, IV access, urgent referral.","red_flags":["chest pain radiating to arm","diaphoresis"],"decision":"Refer urgently","confidence":92,"severity":"high"}
 
 NOW output JSON for the patient below:`;
 
@@ -66,7 +121,7 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
     return;
   }
 
-  // ─── Layer 1: Input Validation Pre-check ────────────────────────────────
+  // ─── Layer 1: Input Validation Pre-check ─────────────────────────────────
   let isValidInput = true;
   try {
     const validationResponse = await openai.chat.completions.create({
@@ -90,7 +145,7 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
     return;
   }
 
-  // ─── Layer 2: Main SOAP Analysis ────────────────────────────────────────
+  // ─── Layer 2: Main SOAP Analysis ─────────────────────────────────────────
   let aiResult: Record<string, unknown> = {};
   try {
     const response = await openai.chat.completions.create({
@@ -105,12 +160,18 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
     const content = response.choices[0]?.message?.content ?? "{}";
     aiResult = JSON.parse(content) as Record<string, unknown>;
   } catch (err) {
-    // ─── Layer 3: Final Defense ──────────────────────────────────────────
+    // ─── Layer 3: Final Defense ───────────────────────────────────────────
     req.log.error({ err }, "AI SOAP analysis failed");
     aiResult = {};
   }
 
-  // Map AI output fields → our schema, with safe defaults and word caps
+  // ─── Layer 4: Hallucination Detection ────────────────────────────────────
+  const hallucinationWarnings = detectHallucinations(aiResult, symptoms);
+  if (hallucinationWarnings.length > 0) {
+    req.log.warn({ hallucinationWarnings }, "Potential hallucinations detected in AI output");
+  }
+
+  // Map AI output fields → schema, with safe defaults and word caps
   const subjective = cap(String(aiResult.S ?? aiResult.subjective ?? FALLBACK_RESULT.subjective));
   const objective = cap(String(aiResult.O ?? aiResult.objective ?? FALLBACK_RESULT.objective));
   const assessment = cap(String(aiResult.A ?? aiResult.assessment ?? FALLBACK_RESULT.assessment));
@@ -125,7 +186,6 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
   const rawDecision = String(aiResult.decision ?? "Manage locally");
   const triageDecision = mapDecision(rawDecision);
 
-  // Enforce integer 0–100: strip "%" or decimal, clamp, then round
   const rawConfidence = String(aiResult.confidence ?? "0").replace(/%/g, "").trim();
   const confidence = Math.min(100, Math.max(0, Math.round(parseFloat(rawConfidence) || 0)));
 
@@ -135,7 +195,10 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
     ? "high"
     : "low";
 
-  const summary = "";
+  // Store hallucination warnings in summary field (repurposed as validation log)
+  const summary = hallucinationWarnings.length > 0
+    ? `VALIDATION: ${hallucinationWarnings.join(" | ")}`
+    : "";
 
   const [record] = await db
     .insert(caseRecordsTable)
