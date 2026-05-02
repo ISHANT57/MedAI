@@ -45,7 +45,7 @@ RULES (read carefully):
 - "confidence": integer 0–100. No decimal. No percent sign. Example: 85 not 85% not 85.0
 - Every text field: maximum 15 words. Be concise.
 - "red_flags": list ONLY flags present in THIS case. Empty array [] if none.
-- Unknown data: write "unknown" — do not guess.
+- DO NOT invent or assume any data not stated in the input (e.g. vitals, age, gender). If missing, write "not provided".
 
 EXAMPLE OUTPUT (copy this structure exactly):
 {"S":"45M, chest pain 2h, radiating to left arm.","O":"BP 160/100, diaphoretic, SpO2 95%.","A":"Suspected acute MI.","P":"Aspirin, ECG, IV access, urgent referral.","red_flags":["chest pain radiating to arm","diaphoresis"],"decision":"Refer urgently","confidence":92,"severity":"high"}
