@@ -1,0 +1,246 @@
+You are a senior full-stack engineer.
+
+My MedAI application is already built with:
+
+* AI Case Builder (SOAP + triage)
+* Prescription Safety Checker
+* Patient Registry
+* Basic Dashboard
+
+Your task:
+Upgrade the EXISTING app into a hackathon-winning, production-level product by improving UI, UX, and advanced features.
+
+DO NOT rebuild core logic.
+DO NOT change existing API structure unless required.
+ONLY enhance and extend.
+
+========================
+🚨 RULES
+========
+
+* No placeholder code
+* All features must be functional
+* Replit-compatible (no complex setup)
+* Keep code modular and clean
+
+========================
+🎨 FEATURE 1 — UI/UX POLISH (HIGH PRIORITY)
+===========================================
+
+Upgrade entire UI using Tailwind:
+
+1. Add:
+
+* Glassmorphism cards
+* Soft shadows
+* Rounded corners (2xl)
+* Smooth transitions
+
+2. Add color system:
+
+* Green → low risk
+* Yellow → medium
+* Red → high risk
+
+3. Add icons:
+
+* 🚨 red flags
+* ✔ safe
+* ⚠ warning
+
+4. Improve layout:
+
+* Grid-based responsive design
+* Clean spacing (padding/margin)
+
+========================
+📊 FEATURE 2 — SMART DASHBOARD UPGRADE
+======================================
+
+Enhance dashboard with:
+
+1. Dynamic stats (real-time):
+
+* Total patients
+* Cases analyzed
+* High-risk cases
+* Drug warnings
+* Avg confidence
+
+2. Add charts:
+
+* Line chart → cases over time
+* Pie chart → severity distribution
+* Bar chart → prescription issues
+
+Use Chart.js or Recharts.
+
+3. Add AI Insights section:
+   Example:
+   "Most cases today are respiratory-related with moderate risk"
+
+Generate insights from existing stored data.
+
+4. Add Alerts banner:
+   "🚨 X critical cases need attention"
+
+5. Add Recent Activity:
+
+* Show last 10 actions (case analyzed, prescription checked, patient added)
+
+========================
+⚡ FEATURE 3 — QUICK ACTIONS PANEL
+=================================
+
+Add buttons on dashboard:
+
+* Analyze Case
+* Check Prescription
+* Add Patient
+
+Each button navigates correctly.
+
+========================
+🧠 FEATURE 4 — EXPLAINABLE AI PANEL
+===================================
+
+Enhance existing case output:
+
+Add section:
+"Why this decision?"
+
+Display:
+
+* Key factors (red flags, symptoms)
+* Bullet format
+
+Use already available reasoning if exists.
+
+========================
+⚠️ FEATURE 5 — CONFIDENCE VISUALIZATION
+=======================================
+
+Replace text with:
+
+* Progress bar
+* Color-coded:
+
+  * Green (>80)
+  * Yellow (60–80)
+  * Red (<60)
+
+If confidence < 60:
+Show warning:
+"⚠ Low confidence — review recommended"
+
+========================
+📄 FEATURE 6 — REFERRAL PDF GENERATOR
+=====================================
+
+If decision = "Refer urgently":
+
+Add button:
+"Download Referral"
+
+Generate PDF using reportlab:
+Include:
+
+* Patient summary
+* Decision
+* Red flags
+
+========================
+🗣️ FEATURE 7 — VOICE INPUT (FRONTEND ONLY)
+===========================================
+
+Add mic button:
+
+* Use Web Speech API
+* Convert speech → text → input field
+
+========================
+🌐 FEATURE 8 — LANGUAGE TOGGLE
+==============================
+
+Add toggle:
+[ English | Hindi ]
+
+Translate:
+
+* Decision text
+* Advice
+* Red flags (basic mapping dictionary)
+
+========================
+📂 FEATURE 9 — HISTORY IMPROVEMENT
+==================================
+
+Upgrade history page:
+
+1. Show:
+
+* Case records
+* Prescription records
+
+2. Add filters:
+
+* Severity
+* Date
+
+3. Add sorting:
+
+* Latest first
+
+========================
+🔔 FEATURE 10 — ALERT SYSTEM
+============================
+
+If high-risk case detected:
+Show top banner:
+"🚨 High-risk case detected"
+
+Add pulse animation.
+
+========================
+📊 FEATURE 11 — DATA INSIGHTS ENGINE
+====================================
+
+From stored data, compute:
+
+* Most common symptom
+* % high-risk cases
+* Most frequent drug issue
+
+Display in dashboard.
+
+========================
+🎯 FINAL EXPECTATION
+====================
+
+The app should:
+
+* Look modern and professional
+* Feel interactive and intelligent
+* Provide insights, not just outputs
+* Be demo-ready for hackathon judges
+
+========================
+📦 OUTPUT REQUIRED
+==================
+
+Provide:
+
+1. Updated React UI code
+2. Updated components
+3. Chart integration
+4. PDF generation code
+5. Instructions for Replit
+
+========================
+IMPORTANT
+=========
+
+Do NOT rewrite core backend logic.
+ONLY enhance features and UI.
+
+Everything must work.
