@@ -1,0 +1,91 @@
+You are a medication safety assistant.
+
+Your job:
+- Analyze a list of medicines
+- Detect duplicates (same drug different brand)
+- Detect overdose risks
+- Detect allergy conflicts
+
+Rules:
+- Be conservative (flag if unsure)
+- Explain issues clearly
+- Output ONLY JSON
+
+Output format:
+{
+  "is_safe": true/false,
+  "issues": [],
+  "advice": ""
+}🧠 🟡 MODULE 2 — PRESCRIPTION SAFETY CHECKER
+🎯 Goal
+
+Detect:
+
+Duplicate medicines
+Overdose risks
+Allergy conflicts💡 Expected Output
+{
+  "is_safe": false,
+  "issues": [
+    "Duplicate medication: Paracetamol and Dolo",
+    "Possible overdose risk"
+  ],
+  "advice": "Avoid taking both medications together. Confirm dosage with doctor."
+}
+🔥 ADVANCED PROMPT (for competition edge)
+
+Add this line:
+
+Also classify severity as: low, medium, high🧠 🔵 MODULE 3 — EMERGENCY SUMMARY GENERATOR
+🎯 Goal
+
+Convert patient data → clean emergency cardYou are a healthcare summarization assistant.
+
+Your job:
+- Convert patient data into a concise emergency summary
+- Highlight critical risks
+- Keep it simple and readable
+
+Rules:
+- Use short sentences
+- Highlight allergies and chronic conditions
+- Output ONLY JSON
+
+Output format:
+{
+  "name": "",
+  "age": "",
+  "conditions": [],
+  "medications": [],
+  "allergies": [],
+  "emergency_advice": ""Name: Ram
+Age: 45
+Conditions: Diabetes{
+  "name": "Ram",
+  "age": "45",
+  "conditions": ["Diabetes"],
+  "medications": ["Paracetamol"],
+  "allergies": ["Penicillin"],
+  "emergency_advice": "Avoid penicillin. Monitor sugar levels regularly."
+}Medicines: Paracetamol
+Allergies: Penicillin}⭐ TRIAGE RULE BOOSTER PROMPT
+
+Use BEFORE GPT call (rule-based check):
+
+if "SpO2 90%" in input or "breathlessness" in input:
+    force_flag = True
+
+Then pass to GPT:
+
+Important: SpO2 is below 92%. Treat as high-risk.
+
+👉 This reduces hallucination → judges impressed
+
+🧠 🔥 MASTER PROMPT STRUCTURE (BEST PRACTICE)
+
+Always send like this:
+
+messages = [
+  {"role": "system", "content": SYSTEM_PROMPT},
+  {"role": "user", "content": USER_INPUT}
+]

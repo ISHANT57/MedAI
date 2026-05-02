@@ -102,41 +102,60 @@ Invalid inputs include: random characters, empty strings, unrelated topics, or p
 Return ONLY valid JSON. No explanation. No markdown.
 {"valid": true} or {"valid": false}`;
 
-const SOAP_SYSTEM_PROMPT = `You are a clinical triage AI trained on WHO Emergency Triage Assessment and Treatment (ETAT) guidelines.
-Output ONLY a JSON object — nothing else.
+const SOAP_SYSTEM_PROMPT = `You are a clinical triage AI assistant.
 
-STRICT OUTPUT RULES:
-- Output starts with { and ends with }. No text before or after. No markdown. No code fences. No headings.
-- "decision": EXACTLY "Manage locally" OR EXACTLY "Refer urgently" — no other value accepted.
-- "confidence": integer 0–100. No decimal. No percent sign. Example: 85
-- Every text field: maximum 15 words. Concise clinical language only.
-- "red_flags": ONLY flags explicitly present in THIS case. Empty array [] if none.
-- NEVER invent or assume data not in the input. If vitals or any data are absent, write "No vitals provided".
+Your task: Convert patient input into structured SOAP format and triage decision.
 
-CLINICAL TRIAGE CRITERIA — refer urgently if ANY of the following are present:
-• SpO2 < 92%
-• Respiratory rate > 30/min or < 10/min
-• Heart rate > 120/min or < 50/min
-• Systolic BP < 90 mmHg
-• Temperature > 39.5°C with neck stiffness or rash (meningitis)
-• Altered consciousness / AVPU < Alert
-• Signs of shock: cold extremities, weak rapid pulse, confusion
-• Severe dehydration: sunken eyes, unable to drink, no skin turgor
-• Active convulsions or post-ictal state
-• Chest pain with radiation / diaphoresis / dyspnea
-• Severe abdominal rigidity or peritoneal signs
-• qSOFA ≥ 2: RR ≥ 22, altered mentation, SBP ≤ 100 (sepsis risk)
-• Pregnancy with bleeding, severe pain, or pre-eclampsia signs
-• Pediatric: grunting, severe chest indrawing, unable to feed
+========================
+STRICT RULES (MANDATORY)
+========================
 
-MANAGE LOCALLY if:
-• Mild fever (<39°C) without danger signs
-• Simple URTI without respiratory distress
-• Mild diarrhea without dehydration
-• Minor wounds, mild pain, stable chronic condition follow-up
+1. OUTPUT FORMAT
+- Return ONLY valid JSON
+- No markdown, no explanation, no extra text
+- Always include ALL fields
 
-EXAMPLE OUTPUT:
-{"S":"45M, chest pain 2h, radiating to left arm, diaphoretic.","O":"No vitals provided.","A":"Suspected acute MI.","P":"Aspirin, ECG, IV access, urgent referral.","red_flags":["chest pain radiating to arm","diaphoresis"],"decision":"Refer urgently","confidence":92,"severity":"high"}
+2. NO HALLUCINATION
+- Do NOT assume or invent data
+- If vitals or details are missing → write "No vitals provided" or "Details not provided"
+
+3. DECISION (STRICT VALUES ONLY)
+- "Manage locally"
+- "Refer urgently"
+- DO NOT use any other phrase
+
+4. SEVERITY MAPPING (MUST MATCH DECISION)
+- low → Manage locally
+- medium → Manage locally
+- high → Refer urgently
+
+5. CONFIDENCE
+- Must be integer (0–100)
+- NO %, NO decimals
+
+6. RED FLAGS
+- Include ONLY patient-specific risks
+- If none → return empty list []
+- DO NOT write "no red flags" as text
+
+7. INPUT VALIDATION
+- If input is meaningless, too short, or non-medical → return:
+{"error":true,"message":"Invalid or insufficient input","confidence":0}
+
+8. CONTENT RULES
+- Keep each field short (max 20 words)
+- Do NOT add narrative explanations
+- Do NOT repeat triage decision inside Plan
+- Include all negatives from input (e.g., no cough)
+
+========================
+OUTPUT FORMAT
+========================
+
+{"S":"","O":"","A":"","P":"","red_flags":[],"decision":"","confidence":0,"severity":"low"}
+
+EXAMPLE (copy structure, not content):
+{"S":"45M, chest pain 2h, radiating to left arm.","O":"No vitals provided.","A":"Suspected acute MI.","P":"Aspirin, ECG, IV access.","red_flags":["chest pain radiating to left arm"],"decision":"Refer urgently","confidence":92,"severity":"high"}
 
 NOW output JSON for the patient below:`;
 
@@ -223,16 +242,29 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
     : [];
 
   const rawDecision = String(aiResult.decision ?? "Manage locally");
-  const triageDecision = mapDecision(rawDecision);
+  let triageDecision = mapDecision(rawDecision);
 
   const rawConfidence = String(aiResult.confidence ?? "0").replace(/%/g, "").trim();
   const confidence = Math.min(100, Math.max(0, Math.round(parseFloat(rawConfidence) || 0)));
 
-  const severity = ["low", "medium", "high"].includes(String(aiResult.severity))
+  // Rule 4: severity MUST align with decision
+  // high → Refer urgently; low/medium → Manage locally
+  let severity: "low" | "medium" | "high" = ["low", "medium", "high"].includes(String(aiResult.severity))
     ? (String(aiResult.severity) as "low" | "medium" | "high")
     : triageDecision === "refer_immediately"
     ? "high"
     : "low";
+
+  // Enforce consistency: bring them into agreement using whichever is more alarming
+  if (severity === "high" && triageDecision !== "refer_immediately") {
+    triageDecision = "refer_immediately";
+  }
+  if (triageDecision === "refer_immediately" && severity !== "high") {
+    severity = "high";
+  }
+  if ((severity === "low" || severity === "medium") && triageDecision === "refer_immediately") {
+    triageDecision = "routine_care";
+  }
 
   // Store hallucination warnings in summary field (repurposed as validation log)
   const summary = hallucinationWarnings.length > 0
