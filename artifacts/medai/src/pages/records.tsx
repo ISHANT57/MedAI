@@ -270,7 +270,7 @@ export default function RecordsPage() {
   }), [rxRecords]);
 
   return (
-    <div className="p-6 max-w-5xl mx-auto w-full space-y-6">
+    <div className="p-8 max-w-5xl mx-auto w-full space-y-8">
       <PageHeader
         icon={<History />}
         iconGradient="from-amber-400 to-orange-500"

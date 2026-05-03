@@ -168,7 +168,7 @@ export default function PatientsPage() {
   }, [patients, search, conditionFilter]);
 
   return (
-    <div className="p-6 max-w-5xl mx-auto w-full space-y-6">
+    <div className="p-8 max-w-5xl mx-auto w-full space-y-8">
       <PageHeader
         icon={<Users />}
         iconGradient="from-violet-400 to-purple-600"

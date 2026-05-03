@@ -72,7 +72,7 @@ export default function PrescriptionPage() {
     : null;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto w-full space-y-6">
+    <div className="p-8 max-w-4xl mx-auto w-full space-y-8">
       <PageHeader
         icon={<Pill />}
         iconGradient="from-blue-500 to-blue-700"

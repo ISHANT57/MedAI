@@ -337,7 +337,7 @@ export default function AnalyzePage() {
   const ANALYSIS_STEPS = ["Reading case", "SOAP analysis", "Triage decision", "Red flags", "Saving"];
 
   return (
-    <div className="p-6 max-w-5xl mx-auto w-full space-y-6">
+    <div className="p-8 max-w-5xl mx-auto w-full space-y-8">
       <PageHeader
         icon={<Stethoscope />}
         iconGradient="from-blue-500 to-blue-700"
