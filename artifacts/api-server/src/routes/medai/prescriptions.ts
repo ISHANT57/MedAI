@@ -70,7 +70,7 @@ router.post("/medai/check-prescription", async (req, res): Promise<void> => {
   let isValidInput = true;
   try {
     const validationResponse = await openai.chat.completions.create({
-      model: "gpt-5.4",
+      model: "gemini-2.0-flash-lite",
       max_completion_tokens: 20,
       messages: [
         { role: "system", content: VALIDATION_PROMPT },
@@ -98,7 +98,7 @@ router.post("/medai/check-prescription", async (req, res): Promise<void> => {
   let aiResult: Record<string, unknown> = {};
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5.4",
+      model: "gemini-2.0-flash",
       max_completion_tokens: 1024,
       messages: [
         { role: "system", content: MEDICATION_SAFETY_PROMPT },

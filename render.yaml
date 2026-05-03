@@ -16,7 +16,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: AI_INTEGRATIONS_OPENAI_BASE_URL
-        value: https://api.openai.com/v1
+        value: https://generativelanguage.googleapis.com/v1beta/openai/
       - key: AI_INTEGRATIONS_OPENAI_API_KEY
         sync: false
       - key: SESSION_SECRET
