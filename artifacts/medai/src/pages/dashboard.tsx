@@ -17,9 +17,9 @@ const SEV_COLORS = { low: "#16A34A", medium: "#F59E0B", high: "#DC2626" };
 const BAR_COLORS = ["#2563EB", "#F59E0B", "#DC2626", "#7C3AED", "#0891B2"];
 
 const ACTIVITY_META: Record<string, { icon: React.ReactNode; color: string }> = {
-  case:         { icon: <Brain className="w-3 h-3" />,       color: "bg-blue-100 text-blue-700"   },
-  prescription: { icon: <Pill className="w-3 h-3" />,        color: "bg-green-100 text-green-700" },
-  patient:      { icon: <Users className="w-3 h-3" />,       color: "bg-violet-100 text-violet-700" },
+  case:         { icon: <Brain className="w-3 h-3" />,  color: "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400"    },
+  prescription: { icon: <Pill className="w-3 h-3" />,   color: "bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-400" },
+  patient:      { icon: <Users className="w-3 h-3" />,  color: "bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-400" },
 };
 
 function timeAgo(iso: string) {
@@ -30,43 +30,40 @@ function timeAgo(iso: string) {
   return `${Math.floor(secs / 86400)}d ago`;
 }
 
-// ─── Clinical Metric Card ────────────────────────────────────────────────────
+// ─── Clinical Metric Card ─────────────────────────────────────────────────────
 function MetricCard({
   title, value, sub, icon, variant = "default",
 }: {
-  title: string;
-  value: string | number;
-  sub?: string;
-  icon: React.ReactNode;
-  variant?: "default" | "danger" | "warning" | "success";
+  title: string; value: string | number; sub?: string;
+  icon: React.ReactNode; variant?: "default" | "danger" | "warning" | "success";
 }) {
   const cfg = {
     default: {
-      wrap:  "bg-white border-border hover:border-blue-200",
-      icon:  "bg-blue-50 text-blue-600",
-      val:   "text-slate-800",
-      sub:   "text-slate-500",
+      wrap:  "bg-card border-border hover:border-blue-300 dark:hover:border-blue-700",
+      icon:  "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400",
+      val:   "text-foreground",
+      sub:   "text-muted-foreground",
       bar:   "bg-blue-500",
     },
     danger: {
-      wrap:  "bg-white border-red-200 hover:border-red-300",
-      icon:  "bg-red-50 text-red-600",
-      val:   "text-red-700",
-      sub:   "text-red-500",
+      wrap:  "bg-card border-red-200 dark:border-red-900 hover:border-red-300 dark:hover:border-red-700",
+      icon:  "bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400",
+      val:   "text-red-700 dark:text-red-400",
+      sub:   "text-red-500 dark:text-red-500",
       bar:   "bg-red-500",
     },
     warning: {
-      wrap:  "bg-white border-amber-200 hover:border-amber-300",
-      icon:  "bg-amber-50 text-amber-600",
-      val:   "text-amber-700",
-      sub:   "text-amber-500",
+      wrap:  "bg-card border-amber-200 dark:border-amber-900 hover:border-amber-300 dark:hover:border-amber-700",
+      icon:  "bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400",
+      val:   "text-amber-700 dark:text-amber-400",
+      sub:   "text-amber-500 dark:text-amber-500",
       bar:   "bg-amber-400",
     },
     success: {
-      wrap:  "bg-white border-green-200 hover:border-green-300",
-      icon:  "bg-green-50 text-green-600",
-      val:   "text-green-700",
-      sub:   "text-green-500",
+      wrap:  "bg-card border-green-200 dark:border-green-900 hover:border-green-300 dark:hover:border-green-700",
+      icon:  "bg-green-50 dark:bg-green-950/60 text-green-600 dark:text-green-400",
+      val:   "text-green-700 dark:text-green-400",
+      sub:   "text-green-500 dark:text-green-500",
       bar:   "bg-green-500",
     },
   }[variant];
@@ -76,7 +73,7 @@ function MetricCard({
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">{title}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">{title}</p>
             <p className={`text-2xl font-bold tracking-tight leading-none ${cfg.val}`}>{value}</p>
             {sub && <p className={`text-[11px] mt-1.5 font-medium ${cfg.sub}`}>{sub}</p>}
           </div>
@@ -84,7 +81,6 @@ function MetricCard({
             <span className="[&_svg]:w-4 [&_svg]:h-4">{icon}</span>
           </div>
         </div>
-        {/* Bottom accent bar */}
         <div className="mt-3 h-0.5 rounded-full bg-muted overflow-hidden">
           <div className={`h-full w-1/3 rounded-full ${cfg.bar} opacity-50`} />
         </div>
@@ -93,7 +89,7 @@ function MetricCard({
   );
 }
 
-// ─── Outbreak Heatmap ────────────────────────────────────────────────────────
+// ─── Outbreak Heatmap ─────────────────────────────────────────────────────────
 function OutbreakHeatmap({ records }: { records: Array<{ createdAt: string; severity: string }> }) {
   const today = new Date();
   const days = Array.from({ length: 84 }, (_, i) => {
@@ -112,17 +108,17 @@ function OutbreakHeatmap({ records }: { records: Array<{ createdAt: string; seve
   const spikeDays = days.filter((d) => (countByDay.get(d)?.count ?? 0) >= 3);
   const hasSpike  = spikeDays.length >= 2;
   const totalActiveDays = days.filter((d) => (countByDay.get(d)?.count ?? 0) > 0).length;
-  const peakDay   = days.reduce((best, d) =>
+  const peakDay = days.reduce((best, d) =>
     (countByDay.get(d)?.count ?? 0) > (countByDay.get(best)?.count ?? 0) ? d : best, days[0]);
   const peakCount = countByDay.get(peakDay)?.count ?? 0;
 
   const getCell = (day: string) => {
     const data = countByDay.get(day);
-    if (!data) return "bg-slate-100 hover:bg-slate-200";
+    if (!data) return "bg-muted hover:bg-muted/80";
     if (data.hasHigh || data.count >= 6) return "bg-red-400 hover:bg-red-500";
     if (data.count >= 3)  return "bg-amber-300 hover:bg-amber-400";
     if (data.count >= 1)  return "bg-blue-300 hover:bg-blue-400";
-    return "bg-slate-100 hover:bg-slate-200";
+    return "bg-muted hover:bg-muted/80";
   };
 
   const weeks: string[][] = [];
@@ -130,15 +126,15 @@ function OutbreakHeatmap({ records }: { records: Array<{ createdAt: string; seve
   const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 
   return (
-    <Card className="rounded-xl border border-border shadow-sm bg-white">
+    <Card className="rounded-xl border border-border shadow-sm bg-card">
       <CardHeader className="pb-3 border-b border-border/60">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <div className="flex items-center gap-2 mb-0.5">
               <MapPin className="w-3.5 h-3.5 text-rose-500" />
-              <CardTitle className="text-sm font-semibold text-slate-800">Disease Outbreak Tracker</CardTitle>
+              <CardTitle className="text-sm font-semibold">Disease Outbreak Tracker</CardTitle>
               {hasSpike && (
-                <span className="text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <span className="text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-full flex items-center gap-1">
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500" />
@@ -147,13 +143,13 @@ function OutbreakHeatmap({ records }: { records: Array<{ createdAt: string; seve
                 </span>
               )}
             </div>
-            <CardDescription className="text-xs text-slate-400">
+            <CardDescription className="text-xs text-muted-foreground">
               12-week case volume · {totalActiveDays} active days
               {peakCount > 0 && ` · Peak: ${peakCount} cases on ${peakDay}`}
             </CardDescription>
           </div>
-          <div className="flex items-center gap-3 text-[11px] text-slate-400">
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-slate-200 inline-block" /> None</span>
+          <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-muted-foreground/30 inline-block" /> None</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-blue-300 inline-block" /> Low</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-amber-300 inline-block" /> Moderate</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-red-400 inline-block" /> High</span>
@@ -162,7 +158,7 @@ function OutbreakHeatmap({ records }: { records: Array<{ createdAt: string; seve
       </CardHeader>
       <CardContent className="pt-4">
         {hasSpike && (
-          <div className="mb-3 flex items-center gap-2 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          <div className="mb-3 flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
             Unusual clustering detected — {spikeDays.length} days with ≥3 cases in the last 12 weeks.
           </div>
@@ -170,7 +166,7 @@ function OutbreakHeatmap({ records }: { records: Array<{ createdAt: string; seve
         <div className="flex gap-1 overflow-x-auto pb-1">
           <div className="flex flex-col gap-1 mr-1 shrink-0 pt-0.5">
             {DOW.map((d, i) => (
-              <div key={i} className={`h-3 w-3 flex items-center text-[9px] text-slate-400 ${i % 2 === 0 ? "" : "opacity-0"}`}>
+              <div key={i} className={`h-3 w-3 flex items-center text-[9px] text-muted-foreground ${i % 2 === 0 ? "" : "opacity-0"}`}>
                 {d}
               </div>
             ))}
@@ -195,7 +191,7 @@ function OutbreakHeatmap({ records }: { records: Array<{ createdAt: string; seve
   );
 }
 
-// ─── Main page ───────────────────────────────────────────────────────────────
+// ─── Main page ────────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const { data: stats, isLoading } = useGetMedaiStats();
   const { data: caseRecords = [] }  = useListCaseRecords(undefined);
@@ -212,12 +208,12 @@ export default function Dashboard() {
         description="Real-time overview of clinical operations and AI-assisted insights."
       />
 
-      {/* ── Alert banner — only show if something actionable ── */}
+      {/* ── Alert banner ── */}
       {!isLoading && (hasCritical || hasWarning) && (
         <div className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${
           hasCritical
-            ? "border-red-200 bg-red-50 text-red-700"
-            : "border-amber-200 bg-amber-50 text-amber-700"
+            ? "border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400"
+            : "border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400"
         }`}>
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           <p className="text-sm font-medium">
@@ -232,13 +228,13 @@ export default function Dashboard() {
 
       {/* ── AI Insight ── */}
       {!isLoading && stats && (
-        <div className="flex items-start gap-4 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3">
+        <div className="flex items-start gap-4 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/80 dark:bg-blue-950/40 px-4 py-3">
           <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center flex-shrink-0">
             <Zap className="w-3.5 h-3.5 text-white" />
           </div>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-400 mb-0.5">AI Insight</p>
-            <p className="text-sm font-medium text-blue-900">{stats.aiInsight}</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-500 dark:text-blue-400 mb-0.5">AI Insight</p>
+            <p className="text-sm font-medium text-blue-900 dark:text-blue-100">{stats.aiInsight}</p>
           </div>
         </div>
       )}
@@ -247,7 +243,7 @@ export default function Dashboard() {
       {isLoading || !stats ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Card key={i} className="rounded-xl border bg-white">
+            <Card key={i} className="rounded-xl border bg-card">
               <CardContent className="p-4 space-y-2">
                 <Skeleton className="h-3 w-20" />
                 <Skeleton className="h-7 w-14" />
@@ -257,42 +253,21 @@ export default function Dashboard() {
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <MetricCard title="Patients"    value={stats.totalPatients}            icon={<Users />}       sub="registered" />
+          <MetricCard title="Cases"       value={stats.totalCasesAnalyzed}       icon={<Stethoscope />} sub="analysed"   />
+          <MetricCard title="Rx Checks"   value={stats.totalPrescriptionChecks}  icon={<Pill />}        sub="reviewed"   />
           <MetricCard
-            title="Patients"
-            value={stats.totalPatients}
-            icon={<Users />}
-            sub="registered"
-          />
-          <MetricCard
-            title="Cases"
-            value={stats.totalCasesAnalyzed}
-            icon={<Stethoscope />}
-            sub="analysed"
-          />
-          <MetricCard
-            title="Rx Checks"
-            value={stats.totalPrescriptionChecks}
-            icon={<Pill />}
-            sub="reviewed"
-          />
-          <MetricCard
-            title="High Risk"
-            value={stats.highRiskCases}
-            icon={<AlertTriangle />}
+            title="High Risk" value={stats.highRiskCases} icon={<AlertTriangle />}
             variant={stats.highRiskCases > 0 ? "danger" : "default"}
             sub={stats.highRiskCases > 0 ? "needs review" : "none flagged"}
           />
           <MetricCard
-            title="Rx Warnings"
-            value={stats.warningsIssued}
-            icon={<ShieldAlert />}
+            title="Rx Warnings" value={stats.warningsIssued} icon={<ShieldAlert />}
             variant={stats.warningsIssued > 0 ? "warning" : "default"}
             sub={stats.warningsIssued > 0 ? "drug issues" : "all clear"}
           />
           <MetricCard
-            title="Confidence"
-            value={`${stats.avgConfidence}%`}
-            icon={<TrendingUp />}
+            title="Confidence" value={`${stats.avgConfidence}%`} icon={<TrendingUp />}
             variant={stats.avgConfidence >= 85 ? "success" : stats.avgConfidence < 70 ? "warning" : "default"}
             sub={stats.avgConfidence >= 85 ? "high accuracy" : stats.avgConfidence < 70 ? "add more detail" : "moderate"}
           />
@@ -304,9 +279,9 @@ export default function Dashboard() {
 
       {/* ── Charts row ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card className="lg:col-span-2 rounded-xl border bg-white shadow-sm hover:shadow-md transition-shadow">
+        <Card className="lg:col-span-2 rounded-xl border bg-card shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="pb-2 border-b border-border/50">
-            <CardTitle className="text-sm font-semibold text-slate-700">Cases Over Time</CardTitle>
+            <CardTitle className="text-sm font-semibold">Cases Over Time</CardTitle>
             <CardDescription className="text-xs">Last 7 days — daily case volume</CardDescription>
           </CardHeader>
           <CardContent className="pt-4">
@@ -322,8 +297,7 @@ export default function Dashboard() {
                     formatter={(v: number) => [v, "Cases"]}
                     labelFormatter={(l: string) => `Date: ${l}`}
                   />
-                  <Line
-                    type="monotone" dataKey="count" stroke="#2563EB" strokeWidth={2}
+                  <Line type="monotone" dataKey="count" stroke="#2563EB" strokeWidth={2}
                     dot={{ r: 3, fill: "#2563EB", strokeWidth: 0 }}
                     activeDot={{ r: 5, fill: "#2563EB" }}
                   />
@@ -333,9 +307,9 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-xl border bg-white shadow-sm hover:shadow-md transition-shadow">
+        <Card className="rounded-xl border bg-card shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="pb-2 border-b border-border/50">
-            <CardTitle className="text-sm font-semibold text-slate-700">Severity Distribution</CardTitle>
+            <CardTitle className="text-sm font-semibold">Severity Distribution</CardTitle>
             <CardDescription className="text-xs">Cases by risk level</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center pt-4">
@@ -367,9 +341,9 @@ export default function Dashboard() {
 
       {/* ── Bar + Activity ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="rounded-xl border bg-white shadow-sm hover:shadow-md transition-shadow">
+        <Card className="rounded-xl border bg-card shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="pb-2 border-b border-border/50">
-            <CardTitle className="text-sm font-semibold text-slate-700">Drug Risk Categories</CardTitle>
+            <CardTitle className="text-sm font-semibold">Drug Risk Categories</CardTitle>
             <CardDescription className="text-xs">Prescription warning breakdown</CardDescription>
           </CardHeader>
           <CardContent className="pt-4">
@@ -395,10 +369,10 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-xl border bg-white shadow-sm hover:shadow-md transition-shadow">
+        <Card className="rounded-xl border bg-card shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="pb-2 border-b border-border/50 flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-sm font-semibold text-slate-700">Recent Activity</CardTitle>
+              <CardTitle className="text-sm font-semibold">Recent Activity</CardTitle>
               <CardDescription className="text-xs">Latest clinical events</CardDescription>
             </div>
             <div className="p-1.5 rounded-lg bg-muted">
@@ -452,7 +426,7 @@ export default function Dashboard() {
           </Card>
         </Link>
         <Link href="/prescription">
-          <Card className="group bg-emerald-600 text-white border-0 hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-500/20 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer rounded-xl active:translate-y-0">
+          <Card className="group bg-blue-800 text-white border-0 hover:bg-blue-900 hover:shadow-lg hover:shadow-blue-800/30 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer rounded-xl active:translate-y-0">
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between mb-1">
                 <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center">
@@ -466,7 +440,7 @@ export default function Dashboard() {
           </Card>
         </Link>
         <Link href="/patients">
-          <Card className="group bg-violet-600 text-white border-0 hover:bg-violet-700 hover:shadow-lg hover:shadow-violet-500/20 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer rounded-xl active:translate-y-0">
+          <Card className="group bg-slate-700 dark:bg-slate-600 text-white border-0 hover:bg-slate-800 dark:hover:bg-slate-700 hover:shadow-lg hover:shadow-slate-500/20 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer rounded-xl active:translate-y-0">
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between mb-1">
                 <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center">

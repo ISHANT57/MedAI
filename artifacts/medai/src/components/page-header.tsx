@@ -21,7 +21,7 @@ interface PageHeaderProps {
 
 export function PageHeader({
   icon,
-  iconGradient = "from-sky-400 to-indigo-600",
+  iconGradient = "from-blue-500 to-blue-700",
   title,
   description,
   badge,

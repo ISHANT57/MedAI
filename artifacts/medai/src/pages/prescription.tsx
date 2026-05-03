@@ -12,32 +12,32 @@ import { PageHeader } from "@/components/page-header";
 // ─── Severity config ──────────────────────────────────────────────────────────
 const SEVERITY_STYLES = {
   high:   {
-    card:  "border-l-4 border-l-red-500 bg-red-50 border border-red-200",
-    text:  "text-red-700",
-    badge: "bg-red-100 text-red-700 border border-red-300",
-    icon:  "text-red-600",
-    accent:"bg-red-100",
+    card:  "border-l-4 border-l-red-500 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900",
+    text:  "text-red-700 dark:text-red-400",
+    badge: "bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 border border-red-300 dark:border-red-800",
+    icon:  "text-red-600 dark:text-red-400",
+    accent:"bg-red-100 dark:bg-red-950/60",
   },
   medium: {
-    card:  "border-l-4 border-l-amber-500 bg-amber-50 border border-amber-200",
-    text:  "text-amber-700",
-    badge: "bg-amber-100 text-amber-700 border border-amber-300",
-    icon:  "text-amber-600",
-    accent:"bg-amber-100",
+    card:  "border-l-4 border-l-amber-500 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900",
+    text:  "text-amber-700 dark:text-amber-400",
+    badge: "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-800",
+    icon:  "text-amber-600 dark:text-amber-400",
+    accent:"bg-amber-100 dark:bg-amber-950/60",
   },
   low:    {
-    card:  "border-l-4 border-l-green-500 bg-green-50 border border-green-200",
-    text:  "text-green-700",
-    badge: "bg-green-100 text-green-700 border border-green-300",
-    icon:  "text-green-600",
-    accent:"bg-green-100",
+    card:  "border-l-4 border-l-green-500 bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900",
+    text:  "text-green-700 dark:text-green-400",
+    badge: "bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-400 border border-green-300 dark:border-green-800",
+    icon:  "text-green-600 dark:text-green-400",
+    accent:"bg-green-100 dark:bg-green-950/60",
   },
 };
 
 const OVERALL_SEVERITY_STYLES = {
-  high:   { label: "High Risk",   style: "bg-red-100 text-red-700 border border-red-300"       },
-  medium: { label: "Medium Risk", style: "bg-amber-100 text-amber-700 border border-amber-300" },
-  low:    { label: "Low Risk",    style: "bg-green-100 text-green-700 border border-green-300"  },
+  high:   { label: "High Risk",   style: "bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 border border-red-300 dark:border-red-800"       },
+  medium: { label: "Medium Risk", style: "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-800" },
+  low:    { label: "Low Risk",    style: "bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-400 border border-green-300 dark:border-green-800"  },
 };
 
 const TYPE_LABELS: Record<string, string> = {
@@ -49,10 +49,10 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 const DEMO_CASES = [
-  { label: "Safe List",        tag: "safe",      tagStyle: "bg-green-100 text-green-700", text: "Metformin 500mg BD\nAmlodipine 5mg OD\nOmeprazole 20mg OD" },
-  { label: "Aspirin + Warfarin", tag: "high risk", tagStyle: "bg-red-100 text-red-700",   text: "Aspirin 75mg OD\nWarfarin 5mg OD\nAtorvastatin 20mg OD" },
-  { label: "Duplicate NSAIDs", tag: "duplicate", tagStyle: "bg-amber-100 text-amber-700", text: "Ibuprofen 400mg TDS\nDiclofenac 50mg BD\nParacetamol 1g QID" },
-  { label: "Overdose Risk",    tag: "overdose",  tagStyle: "bg-red-100 text-red-700",     text: "Paracetamol 1g QID\nCo-codamol 30/500 QID\nNight Nurse (paracetamol 1g) OD" },
+  { label: "Safe List",          tag: "safe",      tagStyle: "bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-400", text: "Metformin 500mg BD\nAmlodipine 5mg OD\nOmeprazole 20mg OD" },
+  { label: "Aspirin + Warfarin", tag: "high risk", tagStyle: "bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400",         text: "Aspirin 75mg OD\nWarfarin 5mg OD\nAtorvastatin 20mg OD" },
+  { label: "Duplicate NSAIDs",   tag: "duplicate", tagStyle: "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400", text: "Ibuprofen 400mg TDS\nDiclofenac 50mg BD\nParacetamol 1g QID" },
+  { label: "Overdose Risk",      tag: "overdose",  tagStyle: "bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400",         text: "Paracetamol 1g QID\nCo-codamol 30/500 QID\nNight Nurse (paracetamol 1g) OD" },
 ];
 
 export default function PrescriptionPage() {
@@ -75,10 +75,10 @@ export default function PrescriptionPage() {
     <div className="p-6 max-w-4xl mx-auto w-full space-y-6">
       <PageHeader
         icon={<Pill />}
-        iconGradient="from-emerald-400 to-teal-600"
+        iconGradient="from-blue-500 to-blue-700"
         title="Prescription Safety Checker"
         description="Detect duplicate ingredients, overdose risks, drug interactions, and contraindications before prescribing."
-        badge={{ label: "Safety Check", color: "green" }}
+        badge={{ label: "Safety Check", color: "blue" }}
       />
 
       {/* Demo cases */}
@@ -92,7 +92,7 @@ export default function PrescriptionPage() {
               key={demo.label}
               onClick={() => handleCheck(demo.text)}
               disabled={checkMutation.isPending}
-              className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted hover:shadow-sm transition-all disabled:opacity-50 active:scale-95"
+              className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium hover:bg-muted hover:shadow-sm transition-all disabled:opacity-50 active:scale-95"
             >
               <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${demo.tagStyle}`}>{demo.tag}</span>
               {demo.label}
@@ -102,7 +102,7 @@ export default function PrescriptionPage() {
       </div>
 
       {/* Input card */}
-      <Card className="rounded-2xl shadow-sm">
+      <Card className="rounded-2xl shadow-sm bg-card">
         <CardHeader>
           <CardTitle className="text-base">Medication List</CardTitle>
           <CardDescription className="text-sm">
@@ -122,9 +122,7 @@ export default function PrescriptionPage() {
             className="w-full sm:w-auto rounded-xl gap-2 active:scale-95 transition-transform"
           >
             {checkMutation.isPending ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Checking Safety...
-              </>
+              <><Loader2 className="w-4 h-4 animate-spin" /> Checking Safety...</>
             ) : (
               "Check Prescription"
             )}
@@ -136,9 +134,7 @@ export default function PrescriptionPage() {
       {checkMutation.isPending && (
         <Card className="bg-muted/50 border-dashed rounded-2xl">
           <CardContent className="p-12 flex flex-col items-center justify-center text-muted-foreground gap-4">
-            <div className="relative">
-              <Loader2 className="w-10 h-10 animate-spin text-primary/50" />
-            </div>
+            <Loader2 className="w-10 h-10 animate-spin text-primary/50" />
             <div className="text-center">
               <p className="font-medium text-sm">Scanning medications for interactions and risks...</p>
               <p className="text-xs mt-1">Running pharmacological safety analysis</p>
@@ -152,17 +148,23 @@ export default function PrescriptionPage() {
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4">
 
           {/* Verdict card */}
-          <Card className={`rounded-2xl shadow-md border-2 ${result.safe ? "border-green-300 bg-gradient-to-r from-green-50 to-emerald-50" : "border-red-300 bg-gradient-to-r from-red-50 to-rose-50"}`}>
+          <Card className={`rounded-2xl shadow-md border-2 ${
+            result.safe
+              ? "border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-950/40"
+              : "border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/40"
+          }`}>
             <CardContent className="p-5 flex items-start gap-5">
-              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm ${result.safe ? "bg-green-100" : "bg-red-100"}`}>
+              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm ${
+                result.safe ? "bg-green-100 dark:bg-green-900" : "bg-red-100 dark:bg-red-900"
+              }`}>
                 {result.safe
-                  ? <ShieldCheck className="w-7 h-7 text-green-600" />
-                  : <ShieldAlert className="w-7 h-7 text-red-600" />
+                  ? <ShieldCheck className="w-7 h-7 text-green-600 dark:text-green-400" />
+                  : <ShieldAlert className="w-7 h-7 text-red-600 dark:text-red-400" />
                 }
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <p className={`text-lg font-bold ${result.safe ? "text-green-700" : "text-red-700"}`}>
+                  <p className={`text-lg font-bold ${result.safe ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}>
                     {result.safe ? "Prescription Appears Safe" : "Safety Issues Detected"}
                   </p>
                   {overallSev && (
@@ -193,9 +195,7 @@ export default function PrescriptionPage() {
                             <div className={`p-1 rounded-lg ${cfg.accent}`}>
                               <AlertTriangle className="w-3.5 h-3.5" />
                             </div>
-                            <span className="font-bold text-sm">
-                              {TYPE_LABELS[w.type] ?? w.type}
-                            </span>
+                            <span className="font-bold text-sm">{TYPE_LABELS[w.type] ?? w.type}</span>
                           </div>
                           <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${cfg.badge}`}>
                             {w.severity} severity
@@ -212,11 +212,11 @@ export default function PrescriptionPage() {
                           </div>
                         )}
                         {w.alternative && (
-                          <div className="mt-3 flex items-start gap-2 rounded-lg border border-green-300 bg-green-50 px-3 py-2">
-                            <ArrowRightLeft className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-green-600" />
+                          <div className="mt-3 flex items-start gap-2 rounded-lg border border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-950/40 px-3 py-2">
+                            <ArrowRightLeft className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-green-600 dark:text-green-400" />
                             <div>
-                              <p className="text-[11px] font-bold uppercase tracking-wider text-green-600 mb-0.5">Safer Alternative</p>
-                              <p className="text-xs text-green-800 font-medium leading-snug">{w.alternative}</p>
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-green-600 dark:text-green-400 mb-0.5">Safer Alternative</p>
+                              <p className="text-xs text-green-800 dark:text-green-300 font-medium leading-snug">{w.alternative}</p>
                             </div>
                           </div>
                         )}
@@ -229,9 +229,9 @@ export default function PrescriptionPage() {
           )}
 
           {result.safe && (!result.warnings || result.warnings.length === 0) && (
-            <Card className="rounded-2xl border-green-300 bg-gradient-to-r from-green-50 to-emerald-50 shadow-sm">
-              <CardContent className="p-5 flex items-center gap-3 text-green-700">
-                <div className="w-8 h-8 rounded-xl bg-green-100 flex items-center justify-center flex-shrink-0">
+            <Card className="rounded-2xl border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-950/40 shadow-sm">
+              <CardContent className="p-5 flex items-center gap-3 text-green-700 dark:text-green-400">
+                <div className="w-8 h-8 rounded-xl bg-green-100 dark:bg-green-900 flex items-center justify-center flex-shrink-0">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <p className="text-sm font-semibold">
