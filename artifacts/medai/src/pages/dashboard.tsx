@@ -228,7 +228,7 @@ export default function Dashboard() {
       {!isLoading && stats && (
         <div className="flex items-center gap-4 rounded-2xl bg-blue-600 px-5 py-4 text-white shadow-md shadow-blue-500/15">
           <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
-            <Zap className="w-4 h-4" />
+            <Brain className="w-4 h-4" />
           </div>
           <div>
             <p className="text-[10px] font-bold uppercase tracking-widest text-blue-200 mb-0.5">AI Insight</p>

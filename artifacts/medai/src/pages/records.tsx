@@ -329,8 +329,8 @@ export default function RecordsPage() {
                           ? s === "high"   ? "bg-red-100 text-red-700 border-red-300"
                           : s === "medium" ? "bg-amber-100 text-amber-700 border-amber-300"
                           : s === "low"    ? "bg-green-100 text-green-700 border-green-300"
-                          :                  "bg-foreground text-background border-foreground"
-                          : "bg-background text-muted-foreground border-muted hover:border-foreground/40"
+                          :                  "bg-primary text-primary-foreground border-primary"
+                          : "bg-card text-muted-foreground border-border hover:border-primary/40 hover:text-primary"
                       }`}
                     >
                       {s.charAt(0).toUpperCase() + s.slice(1)}
@@ -400,8 +400,8 @@ export default function RecordsPage() {
                         rxSafety === s
                           ? s === "safe"   ? "bg-green-100 text-green-700 border-green-300"
                           : s === "unsafe" ? "bg-red-100 text-red-700 border-red-300"
-                          :                  "bg-foreground text-background border-foreground"
-                          : "bg-background text-muted-foreground border-muted hover:border-foreground/40"
+                          :                  "bg-primary text-primary-foreground border-primary"
+                          : "bg-card text-muted-foreground border-border hover:border-primary/40 hover:text-primary"
                       }`}
                     >
                       {s.charAt(0).toUpperCase() + s.slice(1)}

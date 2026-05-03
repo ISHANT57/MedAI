@@ -171,7 +171,7 @@ export default function PatientsPage() {
     <div className="p-8 max-w-5xl mx-auto w-full space-y-8">
       <PageHeader
         icon={<Users />}
-        iconGradient="from-violet-400 to-purple-600"
+        iconGradient="from-blue-500 to-blue-700"
         title="Patient Registry"
         description="Manage patient profiles and emergency summary cards."
         actions={
@@ -222,8 +222,8 @@ export default function PatientsPage() {
                   onClick={() => setConditionFilter("")}
                   className={`rounded-full px-3 py-1 text-xs font-medium border transition-colors ${
                     !conditionFilter
-                      ? "bg-foreground text-background border-foreground"
-                      : "bg-background text-muted-foreground border-muted hover:border-foreground/40"
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-card text-muted-foreground border-border hover:border-primary/40 hover:text-primary"
                   }`}
                 >
                   All
@@ -234,8 +234,8 @@ export default function PatientsPage() {
                     onClick={() => setConditionFilter(conditionFilter === cond ? "" : cond)}
                     className={`rounded-full px-3 py-1 text-xs font-medium border transition-colors ${
                       conditionFilter === cond
-                        ? "bg-blue-100 text-blue-700 border-blue-400"
-                        : "bg-background text-muted-foreground border-muted hover:border-foreground/40"
+                        ? "bg-primary/10 text-primary border-primary/30"
+                        : "bg-card text-muted-foreground border-border hover:border-primary/40 hover:text-primary"
                     }`}
                   >
                     {cond}
