@@ -1,0 +1,27 @@
+databases:
+  - name: medai-db
+    databaseName: medai
+    user: medai
+    plan: free
+
+services:
+  - type: web
+    name: medai-app
+    env: node
+    region: oregon
+    plan: free
+    buildCommand: pnpm install && pnpm --filter @workspace/medai run build && pnpm --filter @workspace/api-server run build
+    startCommand: bash render-start.sh
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AI_INTEGRATIONS_OPENAI_BASE_URL
+        value: https://api.openai.com/v1
+      - key: AI_INTEGRATIONS_OPENAI_API_KEY
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: medai-db
+          property: connectionString
