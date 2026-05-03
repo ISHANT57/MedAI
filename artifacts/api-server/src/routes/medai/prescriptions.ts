@@ -71,7 +71,7 @@ router.post("/medai/check-prescription", async (req, res): Promise<void> => {
   try {
     const validationResponse = await openai.chat.completions.create({
       model: "gemini-2.0-flash-lite",
-      max_completion_tokens: 20,
+      max_tokens: 20,
       messages: [
         { role: "system", content: VALIDATION_PROMPT },
         { role: "user", content: prescription },
@@ -99,7 +99,7 @@ router.post("/medai/check-prescription", async (req, res): Promise<void> => {
   try {
     const response = await openai.chat.completions.create({
       model: "gemini-2.0-flash",
-      max_completion_tokens: 1024,
+      max_tokens: 1024,
       messages: [
         { role: "system", content: MEDICATION_SAFETY_PROMPT },
         { role: "user", content: `Prescription:\n${prescription}` },

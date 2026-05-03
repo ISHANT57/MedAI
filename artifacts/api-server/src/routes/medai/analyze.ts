@@ -251,7 +251,7 @@ router.post("/medai/analyze-symptoms/stream", async (req, res): Promise<void> =>
     // ── Phase 1: Stream narrative commentary ──────────────────────────────────
     const narrativeStream = await openai.chat.completions.create({
       model: "gemini-2.0-flash",
-      max_completion_tokens: 80,
+      max_tokens: 80,
       stream: true,
       messages: [
         { role: "system", content: NARRATIVE_STREAM_PROMPT },
@@ -271,7 +271,7 @@ router.post("/medai/analyze-symptoms/stream", async (req, res): Promise<void> =>
     try {
       const response = await openai.chat.completions.create({
         model: "gemini-2.0-flash",
-        max_completion_tokens: 400,
+        max_tokens: 400,
         messages: [
           { role: "system", content: SOAP_SYSTEM_PROMPT  },
           { role: "user",   content: booster.augmentedInput },
@@ -346,7 +346,7 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
   try {
     const validationResponse = await openai.chat.completions.create({
       model: "gemini-2.0-flash-lite",
-      max_completion_tokens: 20,
+      max_tokens: 20,
       messages: [
         { role: "system", content: VALIDATION_PROMPT },
         { role: "user", content: symptoms },
@@ -376,7 +376,7 @@ router.post("/medai/analyze-symptoms", async (req, res): Promise<void> => {
   try {
     const response = await openai.chat.completions.create({
       model: "gemini-2.0-flash",
-      max_completion_tokens: 400,
+      max_tokens: 400,
       messages: [
         { role: "system", content: SOAP_SYSTEM_PROMPT },
         { role: "user", content: booster.augmentedInput },
