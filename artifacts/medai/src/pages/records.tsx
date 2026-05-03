@@ -76,7 +76,7 @@ function CaseCard({ record }: { record: {
                    : "border-l-green-400";
 
   return (
-    <Card className={`border-l-4 ${leftBorder} hover:shadow-md transition-all duration-200 bg-white`}>
+    <Card className={`border-l-4 ${leftBorder} hover:shadow-md transition-all duration-200 bg-card`}>
       <CardContent className="p-0">
         {/* Header row */}
         <button
@@ -111,7 +111,7 @@ function CaseCard({ record }: { record: {
 
         {/* Expanded details */}
         {open && (
-          <div className="px-4 pb-4 border-t pt-3 space-y-3 bg-slate-50/60">
+          <div className="px-4 pb-4 border-t pt-3 space-y-3 bg-muted/30">
             {record.summary && (
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Summary</p>
@@ -148,7 +148,7 @@ function RxCard({ record }: { record: {
   const lines = record.prescription.split("\n").filter(Boolean);
 
   return (
-    <Card className={`border-l-4 hover:shadow-md transition-all duration-200 bg-white ${!record.safe ? "border-l-red-400" : "border-l-green-400"}`}>
+    <Card className={`border-l-4 hover:shadow-md transition-all duration-200 bg-card ${!record.safe ? "border-l-red-400" : "border-l-green-400"}`}>
       <CardContent className="p-0">
         <button
           className="w-full text-left p-4 flex items-start gap-3"

@@ -81,10 +81,10 @@ const DEMO_CASES = [
 
 // ─── SOAP field definitions ───────────────────────────────────────────────────
 const SOAP_FIELDS = [
-  { key: "subjective" as const, label: "S — Subjective", borderColor: "border-l-blue-400",  bg: "bg-blue-50/60",  labelColor: "text-blue-700"  },
-  { key: "objective"  as const, label: "O — Objective",  borderColor: "border-l-slate-400", bg: "bg-slate-50/60", labelColor: "text-slate-600" },
-  { key: "assessment" as const, label: "A — Assessment", borderColor: "border-l-amber-400", bg: "bg-amber-50/60", labelColor: "text-amber-700" },
-  { key: "plan"       as const, label: "P — Plan",       borderColor: "border-l-green-400", bg: "bg-green-50/60", labelColor: "text-green-700" },
+  { key: "subjective" as const, label: "S — Subjective", borderColor: "border-l-blue-400",  bg: "bg-blue-50/60 dark:bg-blue-950/30",  labelColor: "text-blue-700 dark:text-blue-400"  },
+  { key: "objective"  as const, label: "O — Objective",  borderColor: "border-l-slate-400", bg: "bg-slate-50/70 dark:bg-slate-800/30", labelColor: "text-slate-600 dark:text-slate-400" },
+  { key: "assessment" as const, label: "A — Assessment", borderColor: "border-l-amber-400", bg: "bg-amber-50/60 dark:bg-amber-950/30", labelColor: "text-amber-700 dark:text-amber-400" },
+  { key: "plan"       as const, label: "P — Plan",       borderColor: "border-l-green-400", bg: "bg-green-50/60 dark:bg-green-950/30", labelColor: "text-green-700 dark:text-green-400" },
 ];
 
 // ─── Hallucination detection ──────────────────────────────────────────────────
@@ -530,7 +530,7 @@ export default function AnalyzePage() {
                             </span>
                           )}
                         </h3>
-                        <p className="text-sm leading-relaxed text-slate-700">{result[key]}</p>
+                        <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">{result[key]}</p>
                       </div>
                     );
                   })}
